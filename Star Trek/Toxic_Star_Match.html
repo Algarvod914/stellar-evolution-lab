@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>毒星惊涛 · 同位素三消 | Toxic Star Match</title>
+<style>
+:root{--bg:#050810;--panel:#0b1220;--p1:#0b1220;--p2:#101c33;--line:#1e3a5f;--gold:#e8b13c;--gold2:#ffd77a;--blue:#5fb4ff;--red:#ff5a4e;--txt:#dce8f7;--dim:#8aa3c0}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:radial-gradient(ellipse at 50% -10%,#1a2a4a 0%,#050810 60%);color:var(--txt);font-family:"Segoe UI","Microsoft YaHei",Arial,sans-serif;overflow-x:hidden;user-select:none}
+#star{position:fixed;inset:0;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:2;max-width:1240px;margin:0 auto;padding:10px 10px 26px}
+header{text-align:center;padding:8px 4px 6px}
+h1{font-size:clamp(19px,3.6vw,32px);letter-spacing:2px;color:var(--gold);text-shadow:0 0 22px rgba(232,177,60,.35)}
+h1 small{display:block;font-size:11px;letter-spacing:3px;color:var(--dim);font-weight:400;margin-top:4px}
+.card{background:linear-gradient(180deg,rgba(16,28,51,.96),rgba(10,18,34,.96));border:1px solid var(--line);border-radius:12px;padding:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{background:linear-gradient(180deg,#1a2c4d,#12203a);border:1px solid var(--line);color:var(--gold2);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px;letter-spacing:1px;transition:.18s;font-family:inherit}
+.btn:hover{border-color:var(--gold);box-shadow:0 0 12px rgba(232,177,60,.3)}
+.btn.pri{background:linear-gradient(180deg,#7a5a17,#5c4210);border-color:var(--gold);color:#fff6dd}
+.btn.on{background:linear-gradient(180deg,#8a3a12,#5c2208);border-color:#ff8b3d;color:#fff}
+.btn.gh{background:transparent}
+select{background:#0f1c33;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:7px 8px;font-size:12px;font-family:inherit}
+label{font-size:11px;color:var(--dim);letter-spacing:1px}
+.sw{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--dim);cursor:pointer}
+.sw input{accent-color:var(--gold)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:#0f1a30;border:none;color:var(--dim);padding:8px 14px;font-size:13px;cursor:pointer;font-family:inherit;letter-spacing:1px}
+.seg button.on{background:linear-gradient(180deg,#7a5a17,#5c4210);color:#fff6dd}
+.hide{display:none!important}
+/* ===== HUD ===== */
+#hud{display:grid;grid-template-columns:1.15fr 1fr 1.15fr;gap:8px;margin-top:10px}
+@media(max-width:820px){#hud{grid-template-columns:1fr 1fr}.wide{grid-column:span 2}}
+.st{background:var(--p1);border:1px solid var(--line);border-radius:10px;padding:8px 11px}
+.st .k{font-size:10px;color:var(--dim);letter-spacing:2px}
+.st .v{font-size:19px;color:var(--gold2);font-variant-numeric:tabular-nums;line-height:1.25}
+.st .v small{font-size:11px;color:var(--dim);font-weight:400}
+.st .v.sp{color:var(--blue);font-size:16px}
+.bar{height:7px;background:#081020;border:1px solid var(--line);border-radius:5px;overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#ff8b3d);transition:width .35s}
+.bar.w i{background:linear-gradient(90deg,#3fa9ff,#a05aff)}
+.bar.r i{background:linear-gradient(90deg,#ff5a4e,#ffb03a)}
+#warpDial{display:flex;gap:3px;align-items:flex-end;height:26px;margin-top:4px}
+#warpDial i{flex:1;background:#16283f;border-radius:2px 2px 0 0}
+#warpDial i.on{background:linear-gradient(180deg,#a05aff,#3fa9ff);box-shadow:0 0 6px rgba(95,180,255,.6)}
+/* ===== board ===== */
+#mid{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:10px;margin-top:10px;align-items:start}
+@media(max-width:900px){#mid{grid-template-columns:1fr}}
+#boardWrap{position:relative;background:radial-gradient(ellipse at 50% 0%,#14243f 0%,#080f1e 70%);border:1px solid var(--line);border-radius:12px;padding:8px;overflow:hidden}
+#board{position:relative;margin:0 auto;touch-action:none}
+#bg{position:absolute;inset:0;z-index:0;pointer-events:none}
+.g{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s,left .2s,top .2s,opacity .2s}
+.g:hover{transform:scale(1.08)}
+.g .ore{position:relative;border-radius:50%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+.g.sel{outline:2px solid #fff;outline-offset:1px;border-radius:50%;animation:selp .5s ease-in-out infinite}
+@keyframes selp{50%{box-shadow:0 0 14px rgba(255,255,255,.7)}}
+.g.hint{animation:hintA .6s ease-in-out 3}
+@keyframes hintA{0%,100%{transform:scale(1)}50%{transform:scale(1.2);filter:brightness(1.5)}}
+.g.pop{animation:popA .26s ease-out forwards;z-index:4}
+@keyframes popA{0%{transform:scale(1)}45%{transform:scale(1.42);filter:brightness(2)}100%{transform:scale(.1);opacity:0}}
+.g.drop{transition:left .2s,top .2s}
+.g.born{animation:bornA .26s ease-out}
+@keyframes bornA{0%{transform:scale(.1) translateY(-14px);opacity:0}100%{transform:scale(1);opacity:1}}
+.g.shake{animation:shA .1s linear 6}
+@keyframes shA{25%{margin-left:2px}75%{margin-left:-2px}}
+.g .badge{position:absolute;right:-2px;bottom:-2px;font-size:9px;background:#0a1220;border:1px solid var(--line);border-radius:4px;padding:0 2px;color:var(--gold2);z-index:3}
+#fx{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+.fx{position:absolute;font-size:11px;letter-spacing:1px;animation:fxA .8s ease-out forwards;text-shadow:0 0 8px currentColor;white-space:nowrap}
+@keyframes fxA{0%{opacity:1;transform:translate(-50%,0) scale(.8)}100%{opacity:0;transform:translate(-50%,-42px) scale(1.15)}}
+.ring{position:absolute;border-radius:50%;border:2px solid #fff;animation:ringA .55s ease-out forwards;transform:translate(-50%,-50%)}
+@keyframes ringA{0%{width:10px;height:10px;opacity:.9}100%{width:230px;height:230px;opacity:0}}
+#overlay{position:absolute;inset:0;z-index:9;background:rgba(4,8,18,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;border-radius:12px}
+#overlay h3{color:var(--gold);font-size:20px;letter-spacing:2px}
+#overlay p{color:var(--dim);font-size:13px;line-height:1.7;max-width:440px}
+/* ===== side ===== */
+#side{display:flex;flex-direction:column;gap:8px}
+#log{background:#070e1c;border:1px solid var(--line);border-radius:10px;padding:8px 10px;height:168px;overflow-y:auto;font-size:11.5px;line-height:1.65}
+#log b{color:var(--blue);font-weight:400}
+#log .w{color:#c9a6ff}#log .g{color:var(--gold2)}#log .r{color:#ff8f86}
+.lgd{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:10.5px;color:var(--dim)}
+.lgd div{display:flex;align-items:center;gap:5px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+/* tabs */
+#tabs{display:flex;gap:5px;margin-top:12px;flex-wrap:wrap}
+.tab{padding:8px 15px;border:1px solid var(--line);border-bottom:none;border-radius:9px 9px 0 0;background:#0b1220;color:var(--dim);cursor:pointer;font-size:13px}
+.tab.on{background:var(--p2);color:var(--gold);border-color:var(--gold)}
+#pages>.card{display:none;border-radius:0 10px 10px 10px}
+#pages>.card.on{display:block}
+h3.sec{color:var(--gold);letter-spacing:2px;font-size:16px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+td,th{border:1px solid var(--line);padding:6px 9px;text-align:left}
+th{background:#132440;color:var(--gold);font-weight:400}
+tr:nth-child(even) td{background:#0c1730}
+td:first-child{color:var(--gold2);white-space:nowrap}
+.chap{border-left:3px solid var(--gold);background:var(--p2);border-radius:0 8px 8px 0;padding:9px 14px;margin:10px 0}
+.chap h4{color:var(--gold);font-size:14px}
+.chap p{font-size:12.5px;line-height:1.7;color:var(--txt);margin-top:3px}
+.chap p.e{color:var(--dim);font-size:11.5px;font-style:italic}
+.mut{color:var(--dim);font-size:11.5px;line-height:1.7}
+.kv{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.pill{border:1px solid var(--line);border-radius:14px;padding:3px 10px;font-size:11px;color:var(--gold2);background:#0e1a30}
+.big{font-size:22px;color:var(--gold2);font-variant-numeric:tabular-nums}
+footer{text-align:center;color:var(--dim);font-size:11px;padding:16px 8px;position:relative;z-index:2}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#12203a;border:1px solid var(--gold);color:var(--gold2);padding:9px 16px;border-radius:20px;font-size:12.5px;z-index:60;opacity:0;transition:.3s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="star"></canvas>
+<div class="wrap">
+<header>
+  <h1>毒星惊涛 · 同位素三消<small>TOXIC STAR MATCH — Odyssey 2267 · S1-295 · Puppis 18,000 ly</small></h1>
+</header>
+
+<div class="card">
+  <div class="row">
+    <div class="seg" id="segMode">
+      <button data-m="story" class="on">剧情模式</button>
+      <button data-m="time">时间模式</button>
+    </div>
+    <span style="width:4px"></span>
+    <label>难度</label>
+    <div class="seg" id="segDiff">
+      <button data-d="easy" class="on">简单 12×12</button>
+      <button data-d="normal">普通 10×10</button>
+      <button data-d="hard">困难 8×8</button>
+    </div>
+    <span style="width:4px"></span>
+    <button class="btn pri" id="btnStart">▶ 开始 / 重开</button>
+    <button class="btn gh" id="btnPause">⏸ 暂停</button>
+    <label class="sw"><input type="checkbox" id="chkSfx" checked><span>音效</span></label>
+    <label class="sw"><input type="checkbox" id="chkStar" checked><span>星空</span></label>
+  </div>
+</div>
+
+<div id="hud">
+  <div class="st wide"><div class="k">SCORE 得分</div><div class="v" id="hScore">0</div>
+    <div class="mut" id="hScoreSub" style="font-size:10px">本关 0 · 累计 0</div></div>
+  <div class="st"><div class="k" id="hK2">MISSION 任务</div><div class="v sp" id="hV2">—</div><div class="bar" id="hBar2Wrap"><i id="hBar2"></i></div></div>
+  <div class="st"><div class="k" id="hK3">TIME 时间</div><div class="v sp" id="hV3">00:00</div><div class="bar r" id="hBar3Wrap"><i id="hBar3"></i></div></div>
+  <div class="st wide" id="shipBox"><div class="k">WARP ENGINE 曲速引擎 · 等级 <span id="hWarpLv">0</span></div>
+    <div class="v sp" id="hVel">0.5 c</div>
+    <div id="warpDial"></div>
+    <div class="mut" style="font-size:10px;margin-top:3px" id="hDist">距地球 0 ly · 距 S1-295 18000 ly</div>
+  </div>
+</div>
+
+<div id="mid">
+  <div class="card" id="boardWrap" style="padding:8px">
+    <div id="board"><canvas id="bg"></canvas><div id="fx"></div></div>
+    <div id="overlay">
+      <h3 id="ovT">毒星惊涛 · 同位素三消</h3>
+      <p id="ovP">选择模式与难度，点击「开始」。剧情模式：驾驶奥德赛2267号跨越 18,000 光年抵达 S1-295。<br>时间模式：5 分钟内尽可能高分。</p>
+      <div class="row"><button class="btn pri" id="ovBtn">开始任务</button><button class="btn gh hide" id="ovBtn2">下一关</button></div>
+    </div>
+  </div>
+  <div id="side">
+    <div class="card" style="padding:10px">
+      <h3 class="sec" style="font-size:13px">同位素矿物图鉴</h3>
+      <div class="lgd" id="lgd"></div>
+    </div>
+    <div class="card" style="padding:10px;flex:1">
+      <h3 class="sec" style="font-size:13px">舰载日志</h3>
+      <div id="log"></div>
+    </div>
+  </div>
+</div>
+
+<div id="tabs">
+  <div class="tab on" data-p="pgRule">合成规则</div>
+  <div class="tab" data-p="pgStory">剧情 · 五关</div>
+  <div class="tab" data-p="pgStar">S1-295 档案</div>
+  <div class="tab" data-p="pgScore">计分算法</div>
+</div>
+<div id="pages">
+  <div class="card on" id="pgRule">
+    <h3 class="sec">特殊矿物合成表</h3>
+    <table>
+      <tr><th>消除形状</th><th>生成物</th><th>效果</th></tr>
+      <tr><td>4 连直线</td><td>镭-226 炸弹</td><td>引爆 3×3 方阵</td></tr>
+      <tr><td>3+2 短 T</td><td>锕-227 激光束</td><td>清除整行</td></tr>
+      <tr><td>L 形（3+2 转角）</td><td>钍-230 激光束</td><td>清除整列</td></tr>
+      <tr><td>4+2 中等 T</td><td>钋-210 激光束</td><td>清除所在格子的整行 + 整列</td></tr>
+      <tr><td>5 连直线</td><td>反物质方块</td><td>与同色矿物交换：清除全盘该颜色</td></tr>
+      <tr><td>5+2 长 T</td><td>双反物质方块</td><td>一次生成两枚，便于融合清屏</td></tr>
+    </table>
+    <h3 class="sec" style="margin-top:12px">反物质融合反应</h3>
+    <table>
+      <tr><th>接触对象</th><th>反应结果</th></tr>
+      <tr><td>单色矿物</td><td>清除棋盘上该颜色的全部方块</td></tr>
+      <tr><td>镭-226 炸弹</td><td>把棋盘上数量最多的颜色整体变为镭-226 炸弹</td></tr>
+      <tr><td>锕-227 / 钍-230 激光束</td><td>把数量最多的颜色随机变为行激光或列激光</td></tr>
+      <tr><td>钋-210 激光束</td><td>把数量最多的颜色整体变为钋-210 激光束</td></tr>
+      <tr><td>另一枚反物质</td><td>清除棋盘中所有方块（全屏湮灭）</td></tr>
+    </table>
+    <p class="mut" style="margin-top:8px">※ 匹配 3 个及以上同色即可消除；消除后上方方块下落、空列由右侧补给（Bejeweled 式右进补齐），下落过程可触发连消（Cascade）。无可用步数时自动重排棋盘。</p>
+  </div>
+  <div class="card" id="pgStory">
+    <h3 class="sec">剧情模式 · 五关航路</h3>
+    <div class="chap"><h4>第一关 · 曲速航程（曲速引擎棋盘）</h4>
+      <p>奥德赛2267号自地球启程。不消除方块时仅以 0.5c 惯性巡航；每一次消除都在点燃曲速引擎，连续消除（连消）会指数级提升引擎效率。曲速每 +1 级，航速 ×10，上限 1 光年/秒。抵达 18,000 光年外的 S1-295 即过关。</p></div>
+    <div class="chap"><h4>第二关 · 解析太空垃圾（解析面板）</h4><p>探测器下潜恒星外层，层叠着陶瓷、合金泡沫、反应堆石墨与被禁纳米机。本关得分达 250,000，解析进度 100%。</p></div>
+    <div class="chap"><h4>第三关 · 解析恒星内部元素含量（解析面板）</h4><p>锌、镉、汞、砷、铅——五种剧毒重金属约为类太阳恒星的一百倍。本关得分达 250,000，解析进度 100%。</p></div>
+    <div class="chap"><h4>第四 · 红巨星完整编年史（解析面板）</h4><p>九文明沉降物形成的同位素夹层，是这场灾难的炸药。本关得分达 500,000，解析进度 100%。</p></div>
+    <div class="chap"><h4>第五关 · 返回星际联邦总部（曲速引擎棋盘）</h4><p>返航 18,000 光年。任务结束后提交第 1–5 关本关得分与累计得分，附舰长日志与礼仪评级。</p></div>
+    <p class="mut">时间流速：现实 1 秒 = 飞船 60 秒。故 0.5c 惯性巡航下，1.8 万光年约需 3.6 万年；曲速才是唯一的解。</p>
+  </div>
+  <div class="card" id="pgStar">
+    <h3 class="sec">S1-295 恒星档案</h3>
+    <table>
+      <tr><td>名称</td><td>S1-295 · CSS 473 · 2MASS J08113399-2607524</td></tr>
+      <tr><td>星座 / 距离</td><td>船尾座 Puppis · 约 18,000 光年</td></tr>
+      <tr><td>光谱型</td><td>S6,8e–S8,5e / M7IIIae–M9IIIae（S 型红巨星 · 米拉变星）</td></tr>
+      <tr><td>质量</td><td>4.75–6.5 M☉</td></tr>
+      <tr><td>半径</td><td>428–494 R☉（直径 5.97–6.88 亿 km，可吞没火星轨道）</td></tr>
+      <tr><td>光度</td><td>11,547–18,503 L☉</td></tr>
+      <tr><td>有效温度</td><td>2,891–3,028 K</td></tr>
+      <tr><td>剧毒重金属异常</td><td style="color:#ff8f86">Zn / Cd / Hg / As / Pb ≈ 类太阳恒星 100 倍 —— 多文明长期倾倒太空垃圾所致</td></tr>
+      <tr><td>脉动周期</td><td>约 332 天（观测中，半拍偏移后待修正）</td></tr>
+      <tr><td>紫色相位</td><td>光谱短暂转紫——信标唯一承认的紧急状态</td></tr>
+      <tr><td>同位素夹层</td><td>九文明沉降物形成的不稳定层——本次灾难的炸药</td></tr>
+      <tr><td>示踪板事件</td><td>+0 年：人工触发提前半拍膨胀，火墙转向</td></tr>
+      <tr><td>晨露号</td><td>300 名乘员全数获救；纪录片获准继续拍摄，剧本重写</td></tr>
+    </table>
+  </div>
+  <div class="card" id="pgScore">
+    <h3 class="sec">计分算法（Bejeweled 3 式 · 三难度通用）</h3>
+    <p class="mut">基础分 <span class="pill">单次消除方块数 × 10 × 当前倍率</span>；3 连 = 30 分起步。<br>
+    连锁倍率按「本回合第几次连消」递增：<span class="pill">×1 → ×1.5 → ×2 → ×3 → ×4 → ×5（上限 ×5）</span>。<br>
+    特殊矿物引爆 <span class="pill">每个 +20 × 倍率</span>；反物质湮灭某种颜色 <span class="pill">每个 +20 × 倍率</span>；全屏湮灭 <span class="pill">+2000 × 倍率</span>。<br>
+    额外步数奖励：一次消除超过 3 个方块，每个额外方块 <span class="pill">+10 × 倍率</span>。<br>
+    <b style="color:var(--gold2)">三种难度得分公式完全一致</b>，难度只改变棋盘大小与压力节奏。</p>
+    <h3 class="sec" style="margin-top:10px">模式差异</h3>
+    <p class="mut"><b style="color:var(--gold2)">剧情模式</b>：得分按「每三消 100 分」——即每次成功匹配（含连消中的每一次）计 <span class="pill">100 × 连锁倍率</span>，另加特殊方块奖励。<br>
+    <b style="color:var(--gold2)">时间模式</b>：共 5 分钟，按分钟阶梯计价——第 1 分钟每次三消 100 分，第 2 分钟 150，第 3 分钟 200，第 4 分钟 250，最后 1 分钟 300（均再乘连锁倍率）。时间归零时自动引爆场上全部镭-226 炸弹、钋-210 激光束与反物质方块（终局清算）。</p>
+  </div>
+</div>
+</div>
+<footer>奥德赛2267号 · 舰载娱乐与科研两用终端 v2.6.7 · 本页面为同人创作，非官方作品</footer>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* =========================================================
+   毒星惊涛 · 同位素三消   单文件实现
+   ========================================================= */
+const ORES = [
+  {id:0, key:'pu239', zh:'钚-239', en:'Pu-239', css:'#ff4b3e', css2:'#ffb08a', sym:'Pu'},
+  {id:1, key:'np237', zh:'镎-237', en:'Np-237', css:'#3f9bff', css2:'#bfe0ff', sym:'Np'},
+  {id:2, key:'u238',  zh:'铀-238', en:'U-238',  css:'#ffc93c', css2:'#fff0b0', sym:'U'},
+  {id:3, key:'u235',  zh:'铀-235', en:'U-235',  css:'#3fd07a', css2:'#c2f5d8', sym:'U'},
+  {id:4, key:'pu244', zh:'钚-244', en:'Pu-244', css:'#a970ff', css2:'#e2ccff', sym:'Pu'},
+  {id:5, key:'th232', zh:'钍-232', en:'Th-232', css:'#eef4fb', css2:'#ffffff', sym:'Th'}
+];
+const N = ORES.length;
+const SP_NAME = {1:'镭-226 炸弹',2:'锕-227 激光束',3:'钍-230 激光束',4:'钋-210 激光束',5:'反物质方块'};
+const DIFF = {easy:{n:12,cell:38}, normal:{n:10,cell:42}, hard:{n:8,cell:48}};
+const TIME_MOD_SECONDS = 300;   // 时间模式 5 分钟
+
+const $ = s => document.querySelector(s);
+const rnd = (a,b)=>a+Math.random()*(b-a);
+const ri  = n => Math.floor(Math.random()*n);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+/* ---------------- 音效 ---------------- */
+const AC = window.AudioContext || window.webkitAudioContext;
+let actx=null;
+function ac(){ if(!actx && AC) actx=new AC(); return actx; }
+function beep(freq,dur,type,vol,slide){
+  if(!$('#chkSfx').checked) return;
+  const c=ac(); if(!c) return;
+  const o=c.createOscillator(), g=c.createGain();
+  o.type=type||'sine'; o.frequency.setValueAtTime(freq,c.currentTime);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(60,slide),c.currentTime+dur);
+  g.gain.setValueAtTime(0.0001,c.currentTime);
+  g.gain.exponentialRampToValueAtTime(vol||0.14,c.currentTime+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+  o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime+dur+0.03);
+}
+function noise(dur,vol,lp){
+  if(!$('#chkSfx').checked) return;
+  const c=ac(); if(!c) return;
+  const b=c.createBuffer(1,c.sampleRate*dur,c.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);
+  const s=c.createBufferSource(); s.buffer=b;
+  const g=c.createGain(); g.gain.value=vol||0.2;
+  const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=lp||1400;
+  s.connect(f); f.connect(g); g.connect(c.destination); s.start();
+}
+const SFX = {
+  swap(){beep(520,0.07,'triangle',0.12,680);},
+  bad(){beep(180,0.16,'sawtooth',0.10,110);},
+  match(c){beep(440*Math.pow(1.09,c),0.10,'triangle',0.13,660*Math.pow(1.09,c));},
+  bomb(){noise(0.32,0.26,900);beep(120,0.3,'sawtooth',0.14,50);},
+  laser(){beep(1400,0.20,'square',0.09,300);noise(0.14,0.12,3000);},
+  cross(){beep(900,0.28,'sawtooth',0.11,180);noise(0.2,0.16,2200);},
+  anti(){beep(220,0.55,'sine',0.16,1800);noise(0.5,0.2,5000);},
+  warp(){beep(90,0.7,'sawtooth',0.13,760);},
+  level(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,0.22,'triangle',0.13),i*110));},
+  over(){[660,520,392,262].forEach((f,i)=>setTimeout(()=>beep(f,0.3,'sine',0.13),i*160));}
+};
+
+/* ---------------- 背景星空 ---------------- */
+(function stars(){
+  const cv=$('#star'), x=cv.getContext('2d'); let w,h,pts=[];
+  function resize(){ w=cv.width=innerWidth; h=cv.height=innerHeight;
+    pts=Array.from({length:Math.min(220,Math.floor(w*h/5200))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.4+0.2,a:Math.random()*0.7+0.2,v:Math.random()*0.012+0.002})); }
+  resize(); addEventListener('resize',resize);
+  let t=0;
+  function loop(){ t++;
+    x.clearRect(0,0,w,h);
+    if(!$('#chkStar').checked){ requestAnimationFrame(loop); return; }
+    const hot = G && G.mode==='story' && G.warp>4 ? Math.min(1,(G.warp-4)/6) : 0;
+    pts.forEach(p=>{ p.y-=p.v*(1+hot*9); if(p.y<0){p.y=h;p.x=Math.random()*w;}
+      x.beginPath(); x.fillStyle= hot>0.3 ? `rgba(${180+hot*75|0},${200-hot*60|0},255,${p.a})` : `rgba(220,235,255,${p.a})`;
+      x.arc(p.x,p.y,p.r*(1+hot*1.6),0,7); x.fill(); });
+    if(hot>0.2){ x.strokeStyle=`rgba(120,180,255,${hot*0.10})`; x.lineWidth=1;
+      for(let i=0;i<9;i++){ const yy=(t*(6+hot*22)+i*h/9)%h; x.beginPath(); x.moveTo(0,yy); x.lineTo(w,yy+Math.sin(t/20+i)*22); x.stroke(); } }
+    requestAnimationFrame(loop);
+  } loop();
+})();
+
+/* ---------------- 游戏状态 ---------------- */
+let G = null;
+let uid = 1;
+function blankState(){
+  return {mode:'story', diff:'easy', n:12, cell:38,
+    grid:[], sprites:[], running:false, paused:false, over:false, busy:0,
+    score:0, levelScore:0, totalScore:0, chap:1,
+    // story
+    dist:0, warp:0, speed:BASE_SPEED, elapsed:0, cmdScore:0, progress:0, chapTime:0,
+    // time mode
+    tLeft:TIME_MOD_SECONDS,
+    sel:null, hintTimer:0, lastHint:0, combo:0, anim:false, levelResults:[], end引爆:false};
+}
+
+const CHAPS = [
+  {id:1, name:'曲速航程', board:'warp', goal:LY, goalTxt:'抵达 S1-295（18,000 光年）',
+   brief:'奥德赛2267号自地球启程。静置时仅 0.5c 惯性巡航；消除方块点燃曲速引擎，连消指数提升效率。'},
+  {id:2, name:'解析太空垃圾', board:'lab', goal:250000, goalTxt:'解析度 100%（本关 250,000 分）',
+   brief:'探测器下潜：陶瓷、合金泡沫、反应堆石墨、被禁纳米机，层层都是没人记得的节日。'},
+  {id:3, name:'解析恒星内部元素含量', board:'lab', goal:250000, goalTxt:'解析度 100%（本关 250,000 分）',
+   brief:'锌镉汞砷铅——五种剧毒重金属约为类太阳恒星的一百倍。这颗星的 S 型光谱，是被强加的身份。'},
+  {id:4, name:'解析红巨星完整编年史', board:'lab', goal:500000, goalTxt:'解析度 100%（本关 500,000 分）',
+   brief:'九文明沉降物构成同位素夹层——不稳定层，本次灾难的炸药。'},
+  {id:5, name:'返回星际联邦总部', board:'warp', goal:LY, goalTxt:'返航抵达地球（18,000 光年）',
+   brief:'税制与礼仪委员会已收到你的航行数据。返航吧，舰长。'}
+];
+
+/* ---------------- 初始化棋盘 ---------------- */
+function mkCell(color, sp){ return {id:uid++, color:color, sp:sp||SP.NONE}; }
+function newGrid(n){
+  const g=[];
+  for(let r=0;r<n;r++){ const row=[];
+    for(let c=0;c<n;c++){
+      let k;
+      do{ k=ri(N); }while((c>=2 && row[c-1].color===k && row[c-2].color===k) || (r>=2 && g[r-1][c].color===k && g[r-2][c].color===k));
+      row.push(mkCell(k));
+    } g.push(row);
+  }
+  return g;
+}
+
+/* ---------------- 渲染 ---------------- */
+const boardEl=$('#board'), bgCv=$('#bg'), fxEl=$('#fx');
+function layout(){
+  const n=G.n, cell=G.cell;
+  const size=n*cell+8;
+  boardEl.style.width=size+'px'; boardEl.style.height=size+'px';
+  bgCv.width=size; bgCv.height=size;
+  drawBg();
+  // 重新定位所有精灵
+  boardEl.querySelectorAll('.g').forEach(e=>e.remove());
+  G.sprites=[];
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){ const s=mkSprite(G.grid[r][c],r,c); s.style.opacity='0'; G.sprites.push(s); }
+  requestAnimationFrame(()=>G.sprites.forEach(s=>s.style.opacity='1'));
+}
+function drawBg(){
+  const x=bgCv.getContext('2d'), n=G.n, c=G.cell, S=bgCv.width;
+  x.clearRect(0,0,S,S);
+  for(let r=0;r<n;r++)for(let cI=0;cI<n;cI++){
+    const px=cI*c+4, py=r*c+4;
+    x.fillStyle=(r+cI)%2?'rgba(20,38,66,.55)':'rgba(14,26,48,.55)';
+    x.fillRect(px,py,c-2,c-2);
+    x.strokeStyle='rgba(40,70,110,.35)'; x.lineWidth=1; x.strokeRect(px+.5,py+.5,c-3,c-3);
+  }
+  // 曲速棋盘：中央核心标记
+  if(CHAPS[G.chap-1].board==='warp'){
+    const mid=S/2, R=c*1.6;
+    const g=x.createRadialGradient(mid,mid,2,mid,mid,R);
+    g.addColorStop(0,'rgba(160,90,255,.30)'); g.addColorStop(1,'rgba(160,90,255,0)');
+    x.fillStyle=g; x.beginPath(); x.arc(mid,mid,R,0,7); x.fill();
+    x.strokeStyle='rgba(160,120,255,.35)'; x.setLineDash([4,6]);
+    x.beginPath(); x.arc(mid,mid,c*1.2,0,7); x.stroke(); x.setLineDash([]);
+  }
+}
+function oreHTML(o,size){
+  const d=Math.round(size*0.74), i=Math.round(d*0.30);
+  const bg=`radial-gradient(circle at ${d*0.34}px ${d*0.30}px, ${o.css2} 0%, ${o.css} 34%, ${shade(o.css,-42)} 78%, ${shade(o.css,-68)} 100%)`;
+  return `<div class="ore" style="width:${d}px;height:${d}px;background:${bg};box-shadow:inset 0 ${-i*0.35}px ${i*0.9}px rgba(0,0,0,.45),0 0 ${d*0.16}px ${o.css}55">
+    <div style="position:absolute;left:${d*0.2}px;top:${d*0.16}px;width:${d*0.3}px;height:${d*0.2}px;border-radius:50%;background:rgba(255,255,255,.5);filter:blur(${d*0.05}px)"></div>
+    <div style="font-size:${Math.round(d*0.34)}px;font-weight:700;color:rgba(10,16,28,.62);letter-spacing:-1px">${o.sym}</div></div>`;
+}
+function shade(hex,amt){
+  const h=hex.replace('#',''); let r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);
+  r=clamp(r+amt,0,255); g=clamp(g+amt,0,255); b=clamp(b+amt,0,255);
+  return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+const SP_GLYPH={1:'☢',2:'▤',3:'▥',4:'✛',5:'◎'};
+function mkSprite(cell,r,c){
+  const el=document.createElement('div');
+  el.className='g'; el.dataset.id=cell.id;
+  el.style.width=G.cell+'px'; el.style.height=G.cell+'px';
+  posEl(el,r,c);
+  el.innerHTML=oreHTML(ORES[cell.color],G.cell);
+  if(cell.sp!==SP.NONE){
+    const o=ORES[cell.color], pal=cell.sp===SP.ANTI?'#ffffff':(cell.sp===SP.BOMB?'#ffd77a':'#9fe6ff');
+    const b=document.createElement('div'); b.className='badge'; b.style.color=pal; b.style.borderColor=pal;
+    b.textContent=SP_GLYPH[cell.sp]; el.appendChild(b);
+    if(cell.sp===SP.ANTI){ el.querySelector('.ore').style.boxShadow=`0 0 ${G.cell*0.4}px #fff, inset 0 0 ${G.cell*0.3}px #a970ff`; }
+    if(cell.sp===SP.BOMB){ el.querySelector('.ore').style.borderRadius='26%'; }
+  }
+  el.onclick=()=>onTap(cell.id);
+  boardEl.appendChild(el);
+  return el;
+}
+function posEl(el,r,c){ el.style.left=(c*G.cell+4)+'px'; el.style.top=(r*G.cell+4)+'px'; }
+function spr(id){ return boardEl.querySelector(`.g[data-id="${id}"]`); }
+
+/* ---------------- 图鉴 ---------------- */
+(function legend(){
+  const box=$('#lgd');
+  ORES.forEach(o=>{
+    const d=document.createElement('div');
+    d.innerHTML=`<span class="dot" style="background:radial-gradient(circle at 34% 30%,${o.css2},${o.css} 45%,${shade(o.css,-50)})"></span>${o.zh}`;
+    box.appendChild(d);
+  });
+  [[1,'☢ 镭-226 · 3×3'],[2,'▤ 锕-227 · 行'],[3,'▥ 钍-230 · 列'],[4,'✛ 钋-210 · 十字'],[5,'◎ 反物质 · 同色']].forEach(([s,t])=>{
+    const d=document.createElement('div'); d.innerHTML=`<span class="dot" style="background:#12233c;border:1px solid var(--line);color:#ffd77a;font-size:9px;text-align:center;line-height:11px">${SP_GLYPH[s]}</span>${t}`;
+    box.appendChild(d);
+  });
+})();
+
+/* ---------------- 日志 ---------------- */
+function logMsg(t,cls){
+  const d=document.createElement('div');
+  d.innerHTML= (cls?`<span class="${cls}">${t}</span>`:t);
+  $('#log').appendChild(d); $('#log').scrollTop=1e9;
+  while($('#log').children.length>140) $('#log').firstChild.remove();
+}
+function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove('on'),1900); }
+
+/* ===== 核心纯逻辑（可脱离浏览器测试） ===== */
+const ORE_N = 6;
+
+
+/* ---- 形状分析 ----
+   核心：分别求「最长横线长度 H.len」和「最长竖线长度 V.len」
+   H.len>=3 且 V.len>=3  → 十字型（T / L），主线取更长者，另一方向为臂
+   只有一向 >=3          → 单线型，长度 = max(H.len,V.len)
+   swap 用于区分 T（臂接主线中段）与 L（臂接主线端点）                     */
+function analyze(cells, swap){
+  /* 线长：按行/列去重（交叉格在横、竖各计 1，符合"几连"的视觉直觉） */
+  const rowCols={}, colRows={};
+  cells.forEach(([r,c])=>{ (rowCols[r]=rowCols[r]||new Set()).add(c); (colRows[c]=colRows[c]||new Set()).add(r); });
+  let H={len:0,key:null}, V={len:0,key:null};
+  Object.entries(rowCols).forEach(([k,set])=>{ if(set.size>H.len) H={len:set.size,key:+k}; });
+  Object.entries(colRows).forEach(([k,set])=>{ if(set.size>V.len) V={len:set.size,key:+k}; });
+  const cross = H.len>=3 && V.len>=3;                 // 两条线各自 ≥3 才叫 T / L
+  const mainIsH = (H.len>=V.len);
+  const L = mainIsH ? H.len : V.len;                 // 主线长度
+  let extra=0, isL=false;
+  if(cross){
+    // 额外臂 = 不属于主线的格子数（主线 = 最长那条线）
+    extra = mainIsH ? cells.filter(([r])=>r!==H.key).length
+                    : cells.filter(([,c])=>c!==V.key).length;
+    // 臂挂在主线端点 → L；挂中段 → T
+    const spine = mainIsH ? [...rowCols[H.key]].sort((a,b)=>a-b)
+                          : [...colRows[V.key]].sort((a,b)=>a-b);
+    const lo=spine[0], hi=spine[spine.length-1];
+    const attach = mainIsH ? cells.filter(([r])=>r!==H.key).map(([,c])=>c)
+                           : cells.filter(([,c])=>c!==V.key).map(([r])=>r);
+    // L 形：臂全部挂在同一端；若两端都有臂（= 十字/工字形）则按 T 系处理
+    const atLo = attach.some(v=>v===lo), atHi = attach.some(v=>v===hi);
+    isL = (atLo||atHi) && !(atLo&&atHi);
+  }
+  /* W：臂的粗度（含交叉点）。extra=1 → W=2；extra=2 → W=3 */
+  const W = cross ? extra+1 : 1;
+  return {L, W, extra, cross, mainIsH, isT: cross&&!isL, isL, H, V};
+}
+
+/* ---- 匹配检测（横竖 ≥3，连通分量成组） ---- */
+function findMatches(grid){
+  const n=grid.length, M=Array.from({length:n},()=>new Array(n).fill(false));
+  for(let r=0;r<n;r++){ let run=1;
+    for(let c=1;c<=n;c++){ const same = c<n && grid[r][c].color===grid[r][c-1].color;
+      if(same) run++; else { if(run>=3) for(let k=c-run;k<c;k++) M[r][k]=true; run=1; } } }
+  for(let c=0;c<n;c++){ let run=1;
+    for(let r=1;r<=n;r++){ const same = r<n && grid[r][c].color===grid[r-1][c].color;
+      if(same) run++; else { if(run>=3) for(let k=r-run;k<r;k++) M[k][c]=true; run=1; } } }
+  if(!M.some(row=>row.some(Boolean))) return [];
+  const seen=Array.from({length:n},()=>new Array(n).fill(false)), marks=[];
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    if(M[r][c] && !seen[r][c]){
+      const color=grid[r][c].color, stack=[[r,c]], cells=[]; seen[r][c]=true;
+      while(stack.length){ const [y,x]=stack.pop(); cells.push([y,x]);
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dy,dx])=>{ const ny=y+dy,nx=x+dx;
+          if(ny>=0&&ny<n&&nx>=0&&nx<n&&M[ny][nx]&&!seen[ny][nx]&&grid[ny][nx].color===color){ seen[ny][nx]=true; stack.push([ny,nx]); } }); }
+      marks.push({color, cells});
+    } }
+  return marks;
+}
+
+/* ---- 交换后应生成的特殊矿物 ----
+   记法：主线长 L × 额外臂格数 extra
+   单线 (extra=0)：L=3 → 无 · L=4 → 镭-226 炸弹(3×3) · L≥5 → 反物质
+   3+2 (L=3,extra=2) 短T → 锕-227 激光束（清整行）
+   3+2 L形（臂挂端点）  → 钍-230 激光束（清整列）
+   3+3 (L=3,extra=3)   → 镭-226 炸弹
+   4+2 (L=4,extra=2) 中T → 钋-210 激光束（行+列）
+   4+3 (L=4,extra≥3)   → 镭-226 炸弹
+   5+2 (L=5,extra≥2) 长T → 反物质 ×2
+   5+3+                → 反物质 ×2                                       */
+function planSpawns(groups, swap){
+  if(!swap) return [];
+  const gp = groups.find(g=>g.cells.some(([r,c])=>r===swap.r&&c===swap.c)) || groups[0];
+  if(!gp) return [];
+  const s = analyze(gp.cells, swap);
+  const at = gp.cells.some(([r,c])=>r===swap.r&&c===swap.c) ? {r:swap.r,c:swap.c}
+                                                            : {r:gp.cells[0][0], c:gp.cells[0][1]};
+  const color = gp.color, out=[];
+  const second = ()=>{ const o=gp.cells.find(([r,c])=>!(r===at.r&&c===at.c)); return o?{r:o[0],c:o[1]}:null; };
+  if(!s.cross){
+    if(s.L>=5) out.push({...at,sp:SP.ANTI,color});
+    else if(s.L===4) out.push({...at,sp:SP.BOMB,color});
+  } else if(s.L>=5){
+    out.push({...at,sp:SP.ANTI,color});
+    const o=second(); if(o) out.push({...o,sp:SP.ANTI,color});
+  } else if(s.L===4){
+    // 4+2 中T → 钋-210 十字；4+2 的 L 形沿用列激光（钍-230）系；臂更长 → 镭-226
+    if(s.extra===2) out.push({...at, sp: s.isL?SP.COL:SP.CROSS, color});
+    else out.push({...at,sp:SP.BOMB,color});
+  } else if(s.L===3){
+    if(s.extra===2) out.push({...at, sp: s.isL?SP.COL:SP.LINE, color});
+    else out.push({...at,sp:SP.BOMB,color});
+  }
+  return out;
+}
+
+/* ---- 计分（三难度完全一致） ---- */
+function comboMult(chain){ return Math.min(5, [0,1,1.5,2,3,4,5][chain] || 5); }
+function scoreForMatch(mode, cleared, mult, timeBase){
+  if(mode==='story') return Math.round((100 + Math.max(0,cleared-3)*10) * mult);
+  return Math.round(cleared * (timeBase||100) * (mult/ (timeBase/100)) / 1) ; // 占位，实际用下方
+}
+// 时间模式：每次三消基础分按分钟阶梯，再乘连锁倍率
+function timeScore(cleared, mult, base){ return Math.round(base * mult + Math.max(0,cleared-3)*10*mult); }
+const TIME_BASE = [100,150,200,250,300];   // 第1~5分钟（每次三消基础分）
+// leftSec 为倒计时剩余：剩余 240~300s = 第1分钟(100)，…剩余 0~60s = 最后1分钟(300)
+function timeBaseOf(leftSec){
+  const elapsed = TIME_MOD_MAX - leftSec;               // 已经过去的秒数
+  return TIME_BASE[Math.max(0,Math.min(4,Math.floor(elapsed/60)))];
+}
+const TIME_MOD_MAX = 300;
+
+/* ---- 曲速 ---- */
+const BASE_SPEED=0.5, LY=18000, V_MAX=LY, SHIP_SEC_PER_REAL=60, SEC_PER_YEAR=31557600;
+function warpSpeedOf(w){ return w<=0 ? BASE_SPEED : Math.min(V_MAX, BASE_SPEED*Math.pow(10,w)); }
+function warpGain(chain){ return chain>=4?1.0 : chain===3?0.62 : chain===2?0.34 : 0.16; }
+
+/* ---- 重力 + 右侧补给 ---- */
+function applyGravity(grid, rand){
+  const n=grid.length;
+  for(let c=0;c<n;c++){
+    let w=n-1;
+    for(let r=n-1;r>=0;r--){ if(grid[r][c]){ if(w!==r){ grid[w][c]=grid[r][c]; grid[r][c]=null; } w--; } }
+    for(let r=w;r>=0;r--) grid[r][c]={color:rand(), sp:0};
+  }
+  return grid;
+}
+function hasMoves(grid){
+  const n=grid.length;
+  const swappable=(r1,c1,r2,c2)=>{
+    const a=grid[r1][c1], b=grid[r2][c2];
+    if(a.sp===SP.ANTI||b.sp===SP.ANTI) return true;
+    const g2=grid.map(row=>row.map(c=>({...c})));
+    const t=g2[r1][c1]; g2[r1][c1]=g2[r2][c2]; g2[r2][c2]=t;
+    return findMatches(g2).length>0;
+  };
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    if(grid[r][c].sp===SP.ANTI) return true;
+    if(c+1<n && swappable(r,c,r,c+1)) return true;
+    if(r+1<n && swappable(r,c,r+1,c)) return true;
+  }
+  return false;
+}
+
+/* ---- 特殊方块作用范围 ---- */
+function blastCells(grid,r,c,sp){
+  const n=grid.length, out=[];
+  const push=(rr,cc)=>{ if(rr>=0&&rr<n&&cc>=0&&cc<n&&grid[rr][cc]) out.push(rr+','+cc); };
+  if(sp===SP.BOMB){ for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++) push(r+dr,c+dc); }
+  else if(sp===SP.LINE){ for(let cc=0;cc<n;cc++) push(r,cc); }
+  else if(sp===SP.COL){ for(let rr=0;rr<n;rr++) push(rr,c); }
+  else if(sp===SP.CROSS){ for(let cc=0;cc<n;cc++) push(r,cc); for(let rr=0;rr<n;rr++) push(rr,c); }
+  return [...new Set(out)];
+}
+function countColors(grid){
+  const cnt=new Array(ORE_N).fill(0);
+  grid.forEach(row=>row.forEach(cc=>{ if(cc) cnt[cc.color]++; }));
+  return cnt;
+}
+function mostColor(grid){
+  const cnt=countColors(grid);
+  return cnt.reduce((a,b,i)=>b>a.n?{n:b,i}:a,{n:-1,i:0}).i;
+}
+/* 反物质融合：返回描述标签（供 UI 执行） */
+function antiFusion(sp){
+  if(sp===SP.BOMB)  return {type:'spell', sp:SP.BOMB,  name:'☢ 全员镭-226'};
+  if(sp===SP.LINE||sp===SP.COL) return {type:'rain', name:'◎→ 激光雨'};
+  if(sp===SP.CROSS) return {type:'spell', sp:SP.CROSS, name:'✛ 全员钋-210'};
+  if(sp===SP.ANTI)  return {type:'wipe', name:'◎◎ 全屏湮灭'};
+  return {type:'color', name:'同色全清'};
+}
+
+
+/* ---------------- 交换处理 ---------------- */
+function onTap(id){
+  if(!G || !G.running || G.paused || G.over || G.anim) return;
+  ac();
+  const cell=byId(id); if(!cell) return;
+  if(G.sel){
+    if(G.sel.id===id){ clearSel(); return; }
+    const a=G.sel, b={id:id, r:cell.r, c:cell.c};
+    if(Math.abs(a.r-b.r)+Math.abs(a.c-b.c)===1){ clearSel(); trySwap(a,b); return; }
+    clearSel();
+  }
+  // 选中 / 直接激活特殊方块
+  if(cell.sp===SP.ANTI){ activateAnti(cell.r,cell.c,null); return; }
+  G.sel={id:id,r:cell.r,c:cell.c};
+  const e=spr(id); if(e) e.classList.add('sel');
+}
+function clearSel(){ if(G.sel){ const e=spr(G.sel.id); if(e) e.classList.remove('sel'); } G.sel=null; }
+function byId(id){ for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++) if(G.grid[r][c].id===id) return {r,c,cell:G.grid[r][c]}; return null; }
+
+function canSwap(r1,c1,r2,c2){
+  const a=G.grid[r1][c1], b=G.grid[r2][c2];
+  if(a.sp===SP.ANTI||b.sp===SP.ANTI) return true;               // 反物质可与任意相邻交换
+  const g2=cloneGrid(G.grid);
+  const t=g2[r1][c1]; g2[r1][c1]=g2[r2][c2]; g2[r2][c2]=t;
+  return findMatches(g2).length>0;
+}
+function cloneGrid(g){ return g.map(row=>row.map(c=>({...c}))); }
+
+async function trySwap(a,b){
+  G.anim=true; SFX.swap();
+  swapCells(a,b); await animSwap(a,b);
+  const ca=G.grid[a.r][a.c], cb=G.grid[b.r][b.c];
+  // 反物质逻辑
+  if(ca.sp===SP.ANTI || cb.sp===SP.ANTI){
+    const anti = ca.sp===SP.ANTI ? {r:a.r,c:a.c} : {r:b.r,c:b.c};
+    const other = ca.sp===SP.ANTI ? {r:b.r,c:b.c} : {r:a.r,c:a.c};
+    const target=G.grid[other.r][other.c];
+    if(target.sp!==SP.NONE){ await activateAnti(anti.r,anti.c,{r:other.r,c:other.c,sp:target.sp}); }
+    else { await antiClearColor(anti.r,anti.c,target.color); }
+    G.anim=false; await settle(); return;
+  }
+  const ms=findMatches(G.grid);
+  if(!ms.length){
+    SFX.bad(); logMsg('该交换无法形成匹配 — 指令被驳回','r');
+    swapCells(a,b); await animSwap(a,b); G.anim=false; return;
+  }
+  G.combo=0;
+  await resolveBoard(ms, {r:b.r,c:b.c});
+  G.anim=false;
+  await settle();
+}
+function swapCells(a,b){ const g=G.grid, t=g[a.r][a.c]; g[a.r][a.c]=g[b.r][b.c]; g[b.r][b.c]=t; }
+function animSwap(a,b){
+  const e1=spr(G.grid[b.r][b.c].id), e2=spr(G.grid[a.r][a.c].id);
+  posEl(e1,a.r,a.c); posEl(e2,b.r,b.c);
+  return wait(190);
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------------- 消除主循环 ---------------- */
+async function resolveBoard(firstMatches, lastSwap){
+  let groups=firstMatches;
+  let chain=0;
+  while(groups && groups.length){
+    chain++; G.combo=chain;
+    const mult=comboMult(chain);
+    // 生成特殊方块（仅在第一链根据玩家交换形状）
+    let spawned=null;
+    if(chain===1 && lastSwap) spawned=planSpawns(groups,lastSwap);
+    const spawnMap = {};   // "r,c" -> sp
+    if(spawned) spawned.forEach(s=>spawnMap[s.r+','+s.c]=s.sp);
+    // 计分
+    let cleared=0;
+    groups.forEach(gp=>cleared+=gp.cells.length);
+    addScore(scoreForMatch(cleared,mult), '连消 ×'+chain);
+        // 特殊方块奖励（被卷入引爆的）
+    const specialsHit=[];
+    groups.forEach(gp=>gp.cells.forEach(([r,c])=>{ const s=G.grid[r][c].sp; if(s!==SP.NONE) specialsHit.push({r,c,sp:s,color:G.grid[r][c].color}); }));
+    // 视觉
+    groups.forEach(gp=>fxGroup(gp,mult));
+    SFX.match(chain);
+    // 引爆被卷入的特殊方块
+    const extra=[];
+    for(const s of specialsHit){ extra.push(...await fireSpecial(s.r,s.c,s.sp,s.color,mult,true)); }
+    // 删除已消除格
+    const killSet=new Set();
+    groups.forEach(gp=>gp.cells.forEach(([r,c])=>killSet.add(r+','+c)));
+    (await flatten(extra)).forEach(k=>killSet.add(k));
+    // 生成特殊矿物（放在交换点优先）
+    const spawnList = spawned || [];
+    // 执行删除
+    const popProm=[];
+    killSet.forEach(k=>{ const [r,c]=k.split(',').map(Number);
+      const cell=G.grid[r][c]; if(!cell) return;
+      const e=spr(cell.id); if(e){ e.classList.add('pop'); popProm.push(e); }
+      G.grid[r][c]=null; });
+    await wait(210);
+    // 放置新特殊方块
+    spawnList.forEach(s=>{
+      if(!G.grid[s.r] || G.grid[s.r][s.c]) return;
+      const nc=mkCell(s.color,s.sp); G.grid[s.r][s.c]=nc;
+      const e=mkSprite(nc,s.r,s.c); e.classList.add('born');
+    });
+    applyGravity();
+    await wait(230);
+    if(G.mode==='story') bumpWarp(chain);
+    groups=findMatches(G.grid);
+    if(groups.length) await wait(120);
+  }
+  G.combo=0;
+}
+
+/* 形状 → 特殊方块规划 */
+/* 特殊方块引爆 */
+async function fireSpecial(r,c,sp,color,mult,silent){
+  const out=[]; G._fdel=[];
+  const push=(rr,cc)=>{ if(rr>=0&&rr<G.n&&cc>=0&&cc<G.n&&G.grid[rr][cc]) out.push(rr+','+cc); };
+  if(sp===SP.BOMB){
+    SFX.bomb(); fxText(r,c,'☢ 镭-226 3×3','#ffb03a'); ring(r,c,'#ffb03a');
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++) push(r+dr,c+dc);
+    addScore(20*mult,'镭-226 引爆');
+  } else if(sp===SP.LINE){
+    SFX.laser(); fxText(r,c,'▤ 锕-227 _row_行激光','#9fe6ff'); beamH(r);
+    for(let cc=0;cc<G.n;cc++) push(r,cc);
+    addScore(24*mult,'锕-227 激光');
+  } else if(sp===SP.COL){
+    SFX.laser(); fxText(r,c,'▥ 钍-230 列激光','#9fe6ff'); beamV(c);
+    for(let rr=0;rr<G.n;rr++) push(rr,c);
+    addScore(24*mult,'钍-230 激光');
+  } else if(sp===SP.CROSS){
+    SFX.cross(); fxText(r,c,'✛ 钋-210 十字湮灭','#ff9df0'); beamH(r); beamV(c); ring(r,c,'#ff9df0');
+    for(let cc=0;cc<G.n;cc++) push(r,cc);
+    for(let rr=0;rr<G.n;rr++) push(rr,c);
+    addScore(40*mult,'钋-210 激光');
+  } else if(sp===SP.ANTI){
+    if(!silent){ await antiClearColor(r,c,color,mult); } else { G._fdel.push(r+','+c); out.push(r+','+c); }
+  }
+  // 连锁：被波及的特殊方块继续引爆
+  const chainOut=[];
+  for(const k of out){ const [rr,cc]=k.split(',').map(Number);
+    const cell=G.grid[rr][cc]; if(cell && cell.sp!==SP.NONE && !(rr===r&&cc===c)) chainOut.push({r:rr,c:cc,sp:cell.sp,color:cell.color}); }
+  for(const s of chainOut){ const more=await fireSpecial(s.r,s.c,s.sp,s.color,mult,true); more.forEach(k=>out.push(k)); }
+  for(const k of G._fdel){ const [rr,cc]=k.split(',').map(Number); if(G.grid[rr][cc]) G.grid[rr][cc]=null; }
+  return out;
+}
+/* 收集 extra：引爆后需要删除的格子（含特殊连锁） */
+async function flatten(list){
+  const set=new Set(list);
+  return [...set];
+}
+
+/* 反物质 */
+async function activateAnti(ar,ac,targetInfo){
+  G.anim=true;
+  const cell=G.grid[ar][ac];
+  if(!cell || cell.sp!==SP.ANTI){ G.anim=false; return; }
+  const mult=comboMult(Math.max(1,G.combo));
+  if(!targetInfo){
+    // 点按激活：消除棋盘上数量最多的颜色
+    const cnt=countColors();
+    const top=cnt.reduce((a,b,i)=>b>a.n?{n:b,i}:a,{n:-1,i:0}).i;
+    await antiClearColor(ar,ac,top,mult); G.anim=false; await settle(); return;
+  }
+  // 与相邻方块交换触发
+  const t=G.grid[targetInfo.r][targetInfo.c];
+  if(!t){ G.anim=false; return; }
+  G.antiCount=(G.antiCount||0)+1;
+  SFX.anti(); ring(ar,ac,'#ffffff'); fxText(ar,ac,'◎ 反物质湮灭','#ffffff');
+  addScore(60*mult,'反物质触发');
+  const cnt=countColors();
+  const most=cnt.reduce((a,b,i)=>b>a.n?{n:b,i}:a,{n:-1,i:0}).i;
+  const spell = (r0,c0,sp,name,col)=>{
+    fxText(r0,c0,name,'#ffd77a'); let k=0;
+    for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++){
+      const cc=G.grid[r][c]; if(cc && cc.color===most && (r!==r0||c!==c0)){ cc.sp=sp; const e=spr(cc.id); if(e){ e.innerHTML=oreHTML(ORES[cc.color],G.cell); const b=document.createElement('div'); b.className='badge'; b.textContent=SP_GLYPH[sp]; e.appendChild(b);} e && e.classList.add('shake'); k++; } }
+    logMsg(`反物质 × ${name}：${ORES[most].zh} 共 ${k} 枚被转化`,'w');
+    addScore(k*20*mult,'反物质转化');
+  };
+  switch(targetInfo.sp){
+    case SP.BOMB: spell(ar,ac,SP.BOMB,'☢ 全员镭-226'); break;
+    case SP.LINE: case SP.COL: {
+      fxText(ar,ac,'◎→ 激光雨','#9fe6ff'); let k=0;
+      for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++){ const cc=G.grid[r][c];
+        if(cc && cc.color===most && (r!==ar||c!==ac)){ cc.sp=Math.random()<0.5?SP.LINE:SP.COL; k++;
+          const e=spr(cc.id); if(e){ e.innerHTML=oreHTML(ORES[cc.color],G.cell); const b=document.createElement('div'); b.className='badge'; b.textContent=SP_GLYPH[cc.sp]; e.appendChild(b); e.classList.add('shake'); } } }
+      logMsg(`反物质 × 激光束：${ORES[most].zh} 共 ${k} 枚随机转为锕-227 / 钍-230`,'w');
+      addScore(k*20*mult,'反物质转化'); break; }
+    case SP.CROSS: spell(ar,ac,SP.CROSS,'✛ 全员钋-210'); break;
+    case SP.ANTI: {
+      fxText(ar,ac,'◎◎ 全屏湮灭','#ffffff'); flash(); shakeBoard();
+      SFX.anti(); logMsg('双反物质融合 —— 棋盘全清，+'+ (2000*mult),'w');
+      addScore(2000*mult,'全屏湮灭');
+      let k=0; for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++){ if(G.grid[r][c]){ k++; G.grid[r][c]=null; } }
+      await wait(260); G.anim=false; await settle(); return; }
+  }
+  // 触发转化后的特殊方块
+  const trig=[];
+  for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++){ const cc=G.grid[r][c]; if(cc && cc.sp!==SP.NONE && !(r===ar&&c===ac)) trig.push({r,c,sp:cc.sp,color:cc.color}); }
+  for(const s of trig){ const ks=await fireSpecial(s.r,s.c,s.sp,s.color,mult); 
+    for(const k of ks){ const [rr,cc]=k.split(',').map(Number); if(G.grid[rr][cc]) G.grid[rr][cc]=null; } }
+  // 反物质自身消失
+  G.grid[ar][ac]=null;
+  await wait(240); G.anim=false; await settle();
+}
+async function antiClearColor(ar,ac,color,mult){
+  const cell=G.grid[ar][ac];
+  SFX.anti(); ring(ar,ac,'#ffffff'); shakeBoard();
+  fxText(ar,ac,'◎ '+ORES[color].zh+' 全清','#ffffff');
+  let k=0;
+  for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++){ const cc=G.grid[r][c];
+    if(cc && cc.color===color && !(r===ar&&c===ac)){ k++; } }
+  // 被清格中含特殊方块 → 引爆
+  const trig=[];
+  for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++){ const cc=G.grid[r][c];
+    if(cc && cc.color===color && cc.sp!==SP.NONE && !(r===ar&&c===ac)) trig.push({r,c,sp:cc.sp,color:cc.color}); }
+  for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++){ const cc=G.grid[r][c];
+    if(cc && cc.color===color && !(r===ar&&c===ac)){ const e=spr(cc.id); if(e) e.classList.add('pop'); G.grid[r][c]=null; } }
+  if(cell) { const e=spr(cell.id); if(e) e.classList.add('pop'); G.grid[ar][ac]=null; }
+  logMsg(`反物质方块湮灭 ${ORES[color].zh} ×${k}`,'w');
+  addScore(Math.max(k,1)*20*mult,'反物质同色清除');
+  for(const s of trig){ const ks=await fireSpecial(s.r,s.c,s.sp,s.color,mult);
+    for(const kk of ks){ const [rr,cc]=kk.split(',').map(Number); if(G.grid[rr][cc]) G.grid[rr][cc]=null; } }
+  await wait(250); G.anim=false; await settle();
+}
+function countColors(){ const cnt=new Array(N).fill(0);
+  for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++){ const cc=G.grid[r][c]; if(cc && cc.sp===SP.NONE) cnt[cc.color]++; }
+  return cnt;
+}
+
+/* 重力 + 右侧补给（Bejeweled 式） */
+function applyGravity(){
+  const n=G.n;
+  for(let c=0;c<n;c++){
+    let write=n-1;
+    for(let r=n-1;r>=0;r--){ if(G.grid[r][c]){ if(write!==r){ G.grid[write][c]=G.grid[r][c]; G.grid[r][c]=null; } write--; } }
+    for(let r=write;r>=0;r--){ G.grid[r][c]=mkCell(ri(N)); }
+  }
+  // 重建精灵
+  const alive=new Set();
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++) if(G.grid[r][c]) alive.add(G.grid[r][c].id);
+  boardEl.querySelectorAll('.g').forEach(e=>{ if(!alive.has(+e.dataset.id)) e.remove(); });
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    const cell=G.grid[r][c]; let e=spr(cell.id);
+    if(!e){ e=mkSprite(cell,r,c); e.classList.add('born'); } else posEl(e,r,c);
+  }
+}
+async function settle(){
+  // 稳定后再检查死局
+  if(G.over) return;
+  let guard=0;
+  while(!hasMoves() && guard++<6){
+    logMsg('无可用步数 —— 曲速场重排同位素矩阵','w');
+    reshuffle(); await wait(420);
+  }
+}
+function hasMoves(){
+  const n=G.n;
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    if(c+1<n && canSwap(r,c,r,c+1)) return true;
+    if(r+1<n && canSwap(r,c,r+1,c)) return true;
+    if(G.grid[r][c].sp===SP.ANTI) return true;
+  }
+  return false;
+}
+function reshuffle(){
+  const n=G.n, cells=[];
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++) cells.push(G.grid[r][c]);
+  let ok=false, tries=0;
+  while(!ok && tries++<40){
+    for(let i=cells.length-1;i>0;i--){ const j=ri(i+1); [cells[i],cells[j]]=[cells[j],cells[i]]; }
+    let k=0; for(let r=0;r<n;r++)for(let c=0;c<n;c++) G.grid[r][c]=cells[k++];
+    if(!findMatches(G.grid).length && hasMoves()) ok=true;
+  }
+  layout();
+}
+
+/* ---------------- 视觉特效 ---------------- */
+function fxText(r,c,txt,color){
+  const d=document.createElement('div'); d.className='fx'; d.style.color=color;
+  d.style.left=(c*G.cell+G.cell/2)+'px'; d.style.top=(r*G.cell+G.cell*0.3)+'px';
+  d.textContent=txt; fxEl.appendChild(d); setTimeout(()=>d.remove(),820);
+}
+function ring(r,c,color){
+  const d=document.createElement('div'); d.className='ring'; d.style.borderColor=color;
+  d.style.left=(c*G.cell+G.cell/2)+'px'; d.style.top=(r*G.cell+G.cell/2)+'px';
+  fxEl.appendChild(d); setTimeout(()=>d.remove(),600);
+}
+function beamH(r){
+  const d=document.createElement('div');
+  d.style.cssText=`position:absolute;left:0;right:0;top:${r*G.cell+G.cell/2-2}px;height:4px;background:linear-gradient(90deg,transparent,#9fe6ff,#fff,#9fe6ff,transparent);animation:fxA .6s ease-out forwards`;
+  fxEl.appendChild(d); setTimeout(()=>d.remove(),620);
+}
+function beamV(c){
+  const d=document.createElement('div');
+  d.style.cssText=`position:absolute;top:0;bottom:0;left:${c*G.cell+G.cell/2-2}px;width:4px;background:linear-gradient(180deg,transparent,#9fe6ff,#fff,#9fe6ff,transparent);animation:fxA .6s ease-out forwards`;
+  fxEl.appendChild(d); setTimeout(()=>d.remove(),620);
+}
+function fxGroup(gp,mult){
+  const [r,c]=gp.cells[0];
+  fxText(r,c,mult>1?`×${mult}  ${gp.cells.length}连`:`${gp.cells.length} 连`,'#ffd77a');
+}
+function shakeBoard(){ const b=$('#boardWrap'); b.classList.add('shake'); setTimeout(()=>b.classList.remove('shake'),700); }
+(function(){ const s=document.createElement('style');
+  s.textContent='.shake{animation:shk .12s linear 6}@keyframes shk{25%{transform:translate(3px,-2px)}75%{transform:translate(-3px,2px)}}';
+  document.head.appendChild(s); })();
+function flash(){ const d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;background:#fff;z-index:80;pointer-events:none;animation:fxA .6s ease-out forwards';
+  document.body.appendChild(d); setTimeout(()=>d.remove(),640); }
+
+/* ---------------- 计分 ---------------- */
+function addScore(v,why){
+  v=Math.round(v); if(v<=0) return;
+  G.score+=v; G.levelScore+=v;
+  if(G.mode==='story') G.chapScore+=v;
+  popScore(v,why);
+  updateHUD();
+}
+function popScore(v,why){
+  const d=document.createElement('div'); d.className='fx'; d.style.color='#ffd77a'; d.style.fontSize='13px';
+  d.style.left=(G.n*G.cell/2)+'px'; d.style.top=(G.cell*1.4)+'px';
+  d.textContent='+'+v+(why?'  '+why:''); fxEl.appendChild(d); setTimeout(()=>d.remove(),820);
+}
+
+/* ---------------- 曲速引擎 ---------------- */
+function bumpWarp(chain){
+  const before=G.warp;
+  // 连消指数提升引擎效率；单消小幅累积
+  const gain = chain>=4 ? 1.0 : chain===3 ? 0.62 : chain===2 ? 0.34 : 0.16;
+  G.warp = Math.min(12, G.warp + gain);
+  G.peakWarp=Math.max(G.peakWarp||0,G.warp);
+  if(Math.floor(G.warp)>Math.floor(before)){
+    SFX.warp(); logMsg(`曲速引擎跃升至 ${Math.floor(G.warp)} 级 —— 航速 ×${pow10(Math.floor(G.warp)).toLocaleString()}`,'w');
+    flash();
+  }
+  G.energy = Math.min(1, (G.energy||0) + 0.25 + chain*0.12);
+}
+function pow10(k){ return Math.pow(10,k); }
+function warpSpeed(){
+  if(G.warp<=0) return BASE_SPEED;
+  return Math.min(V_MAX, BASE_SPEED*pow10(G.warp));
+}
+/* 时间模式倍率（每三消基础分） */
+function timeBase(){ return timeBaseOf(G.tLeft); }
+
+/* ---------------- 主循环 ---------------- */
+let rafId=null, lastT=0;
+function loop(ts){
+  if(!G || !G.running){ return; }
+  const dt=Math.min(0.05,(ts-lastT)/1000)||0; lastT=ts;
+  if(!G.paused && !G.over){
+    if(G.mode==='story') tickStory(dt); else tickTime(dt);
+  }
+  updateHUD();
+  rafId=requestAnimationFrame(loop);
+}
+function tickStory(dt){
+  const chap=CHAPS[G.chap-1];
+  G.elapsed+=dt; G.chapTime+=dt;
+  const shipDt = dt*SHIP_SEC_PER_REAL;    // 飞船秒
+  // 引擎能量衰减：不消除则缓慢回落到 0.5c
+  G.energy = Math.max(0, (G.energy||0) - dt*0.34);
+  if(G.energy<=0.001) G.warp = Math.max(0, G.warp - dt*0.9);
+  G.speed = warpSpeed();
+  if(chap.board==='warp'){
+    const dy = G.speed * (shipDt/SEC_PER_YEAR);   // 光年
+    G.dist = Math.min(LY, G.dist + dy);
+    if(G.dist>=LY){ finishChapter(); return; }
+  } else {
+    G.progress = Math.min(1, G.chapScore/chap.goal);
+    if(G.progress>=1){ finishChapter(); return; }
+  }
+}
+function tickTime(dt){
+  G.tLeft-=dt;
+  if(G.tLeft<=0){ G.tLeft=0; timeUp(); }
+}
+
+/* ---------------- HUD ---------------- */
+function fmtT(s){ s=Math.max(0,Math.floor(s)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+function fmtBig(v){ return Math.round(v).toLocaleString('en-US'); }
+function speedTxt(v){
+  if(v>=LY*0.999) return (v/LY).toFixed(2)+' 光年/秒  ★上限';
+  if(v>=1) return v.toFixed(2)+' 光年/秒';
+  return v.toFixed(3)+' c';
+}
+function updateHUD(){
+  if(!G) return;
+  $('#hScore').textContent=fmtBig(G.score);
+  const chap=CHAPS[G.chap-1];
+  if(G.mode==='story'){
+    $('#hScoreSub').textContent=`本关 ${fmtBig(G.chapScore)} · 累计 ${fmtBig(G.totalScore+G.chapScore)}　|　第 ${G.chap}/5 关 · ${chap.name}`;
+    $('#hK2').textContent = chap.board==='warp' ? 'DISTANCE 航程' : 'ANALYSIS 解析进度';
+    if(chap.board==='warp'){
+      $('#hV2').textContent=`${(G.dist/LY*100).toFixed(2)}%`;
+      $('#hBar2').style.width=(G.dist/LY*100)+'%';
+    } else {
+      $('#hV2').textContent=`${(G.progress*100).toFixed(1)}%`;
+      $('#hBar2').style.width=(G.progress*100)+'%';
+    }
+    $('#hK3').textContent='SHIP TIME 舰上历时';
+    const days=G.elapsed*SHIP_SEC_PER_REAL/86400;
+    $('#hV3').textContent = days>=365 ? `${(days/365.25).toFixed(1)} 年` : `${days.toFixed(1)} 天`;
+    $('#hBar3').style.width='100%';
+    // 曲速面板
+    $('#shipBox').classList.remove('hide');
+    $('#hWarpLv').textContent=G.warp.toFixed(1)+' 级';
+    $('#hVel').textContent=speedTxt(G.speed);
+    $('#hDist').textContent=`距地球 ${G.dist.toFixed(1)} ly · 距 S1-295 ${(LY-G.dist).toFixed(1)} ly　（现实用时 ${fmtT(G.elapsed)} · 1秒=60飞船秒）`;
+    const dial=$('#warpDial');
+    if(dial.childElementCount!==13){ dial.innerHTML=''; for(let i=0;i<=12;i++) dial.appendChild(document.createElement('i')); }
+    [...dial.children].forEach((e,i)=>e.classList.toggle('on', i<=Math.floor(G.warp)));
+  } else {
+    $('#hScoreSub').textContent=`第 ${Math.min(5,Math.floor((TIME_MOD_SECONDS-G.tLeft)/60)+1)} 分钟 · 当前每三消 ${timeBase()} 分 · 链×${G.combo||1}`;
+    $('#hK2').textContent='BOARD 普通棋盘';
+    $('#hV2').textContent=`${G.n}×${G.n} · ${DIFF[G.diff].label||G.diff}`;
+    $('#hBar2').style.width='100%';
+    $('#hK3').textContent='TIME LEFT 剩余时间';
+    $('#hV3').textContent=fmtT(G.tLeft);
+    $('#hBar3').style.width=(G.tLeft/TIME_MOD_SECONDS*100)+'%';
+    $('#shipBox').classList.add('hide');
+  }
+}
+
+/* ---------------- 关卡流程 ---------------- */
+function startGame(){
+  stopLoop();
+  G=blankState();
+  G.mode=curMode; G.diff=curDiff;
+  const d=DIFF[curDiff]; G.n=d.n; G.cell=d.cell;
+  G.label={easy:'简单',normal:'普通',hard:'困难'}[curDiff];
+  G.score=0; G.levelScore=0; G.totalScore=0; G.chap=1; G.chapScore=0;
+  G.dist=0; G.warp=0; G.speed=BASE_SPEED; G.elapsed=0; G.progress=0; G.chapTime=0;
+  G.tLeft=TIME_MOD_SECONDS; G.levelResults=[];
+  $('#log').innerHTML='';
+  layout();
+  hideOverlay();
+  G.running=true; G.paused=false; G.over=false;
+  lastT=performance.now(); rafId=requestAnimationFrame(loop);
+  if(G.mode==='story'){
+    logMsg(`舰长，奥德赛2267号已脱离地球轨道。目标：船尾座 S1-295，18,000 光年。`,'g');
+    logMsg(`曲速引擎待机 —— 当前 ${speedTxt(G.speed)}。消除方块即可点火。`,'w');
+    logMsg(`第一关 · ${CHAPS[0].name}：${CHAPS[0].brief}`,'');
+  } else {
+    logMsg(`时间模式 · 5 分钟限时。计价阶梯：100 → 150 → 200 → 250 → 300（每次三消，含连消倍率）。`,'g');
+    logMsg(`棋盘 ${G.n}×${G.n}（${G.label}）。终局将自动引爆全部特殊矿物。`,'w');
+  }
+  updateHUD();
+}
+function stopLoop(){ if(rafId) cancelAnimationFrame(rafId); rafId=null; }
+
+function finishChapter(){
+  const chap=CHAPS[G.chap-1];
+  const rec={chap:G.chap, name:chap.name, score:G.chapScore, time:G.chapTime, dist:G.dist};
+  G.levelResults.push(rec);
+  G.totalScore+=G.chapScore;
+  G.chapScore=0; G.chapTime=0;
+  SFX.level(); flash();
+  logMsg(`✔ 第 ${chap.id} 关「${chap.name}」完成 —— 本关 ${fmtBig(rec.score)} 分`,'g');
+  if(G.chap>=5){ gameClear(); return; }
+  G.chap++;
+  const nc=CHAPS[G.chap-1];
+  G.dist=0; G.warp=0; G.speed=BASE_SPEED; G.progress=0; G.energy=0;
+  G.busy=1;
+  showOverlay(`第 ${chap.id} 关完成`, 
+    `<b style="color:#ffd77a">${chap.name}</b><br>本关得分 <b class="big">${fmtBig(rec.score)}</b>
+     ${chap.board==='warp'?`<br>航程用时（舰上）${(rec.time*SHIP_SEC_PER_REAL/86400/365.25).toFixed(2)} 年 · 峰值曲速 ${(rec.peakWarp||0).toFixed(1)}`:`<br>解析进度 100% · 用时 ${fmtT(rec.time)}`}
+     <br><br>下一关 · <b style="color:#5fb4ff">第 ${nc.id} 关：${nc.name}</b><br><span style="color:#8aa3c0">${nc.brief}</span><br>目标：${nc.goalTxt}`,
+    '进入下一关', ()=>{ hideOverlay(); G.busy=0; layout(); updateHUD(); });
+}
+
+function gameClear(){
+  G.over=true; G.running=false; stopLoop();
+  SFX.level();
+  const rs=G.levelResults;
+  const total=rs.reduce((s,r)=>s+r.score,0);
+  const rows=rs.map(r=>`<tr><td>第 ${r.chap} 关 · ${r.name}</td><td style="color:#ffd77a">${fmtBig(r.score)}</td><td>${r.chap<=2||r.chap===5?`舰上 ${(r.time*SHIP_SEC_PER_REAL/86400/365.25).toFixed(2)} 年`:`舰上 ${(r.time*SHIP_SEC_PER_REAL/86400).toFixed(1)} 天`}</td></tr>`).join('');
+  showOverlay('任务完成 · 奥德赛2267号返航',
+    `<div style="text-align:left;max-width:520px">
+     <table>${rows}<tr><td><b>累计得分</b></td><td style="color:#ffd77a;font-size:18px">${fmtBig(total)}</td><td>—</td></tr></table>
+     <p style="margin-top:10px;color:#8aa3c0">舰长日志：晨露号 300 名乘员全数获救。S1-295 的 Zn / Cd / Hg / As / Pb 丰度确认为类太阳恒星百倍，来源为九文明长期倾倒的太空垃圾；同位素夹层已在示踪板事件后趋于稳定。<br>礼仪评级：本舰先降一级，后升一级 —— 净变化零，净教训无法计量。</p></div>`,
+    '再飞一次', ()=>{ showStart(); });
+}
+
+function timeUp(){
+  G.over=true;
+  logMsg('⏱ 时间归零 —— 自动引爆场上全部镭-226 / 钋-210 / 反物质矿物','r');
+  (async()=>{
+    // 终局清算：点燃所有特殊方块
+    const targets=[];
+    for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++){ const cc=G.grid[r][c];
+      if(cc && (cc.sp===SP.BOMB||cc.sp===SP.CROSS||cc.sp===SP.ANTI)) targets.push({r,c,sp:cc.sp,color:cc.color}); }
+    let mult=3;
+    for(const t of targets){
+      if(!G.grid[t.r][t.c]) continue;
+      if(t.sp===SP.ANTI){ const cnt=countColors();
+        const most=cnt.reduce((a,b,i)=>b>a.n?{n:b,i}:a,{n:-1,i:0}).i;
+        await antiClearColor(t.r,t.c,most,mult); }
+      else { const ks=await fireSpecial(t.r,t.c,t.sp,t.color,mult);
+        for(const k of ks){ const [rr,cc]=k.split(',').map(Number); if(G.grid[rr][cc]) G.grid[rr][cc]=null; }
+        applyGravity(); await wait(240);
+        const ms=findMatches(G.grid); if(ms.length){ await resolveBoard(ms,null); } }
+      mult=3;
+      G.anim=false;
+    }
+    G.anim=false;
+    gameOverTime();
+  })();
+}
+function gameOverTime(){
+  G.running=false; stopLoop(); SFX.over();
+  const cars=[
+    ['星际联邦标准', G.score>=180000?'A+':G.score>=120000?'A':G.score>=80000?'B':G.score>=45000?'C':'D'],
+    ['舰队技师公会', G.score>=150000?'特级':G.score>=90000?'甲级':G.score>=50000?'乙级':'见习'],
+    ['礼仪委员会', '净变化：零']
+  ];
+  showOverlay('时间到 · 结算',
+    `<div style="text-align:left;max-width:480px">
+     <table>
+     <tr><td>最终得分</td><td style="color:#ffd77a;font-size:20px">${fmtBig(G.score)}</td></tr>
+     <tr><td>棋盘 / 难度</td><td>${G.n}×${G.n} · ${G.label}</td></tr>
+     <tr><td>特殊矿物引爆</td><td>${G.antiCount||0} 次反物质 · 终局清算完成</td></tr>
+     ${cars.map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td></tr>`).join('')}
+     </table>
+     <p style="margin-top:8px;color:#8aa3c0">提示：连消倍率最高 ×5，5+2 长 T 造出的双反物质融合可一次清屏 +2000×倍率。</p></div>`,
+    '再来一局', ()=>{ showStart(); });
+}
+
+/* ---------------- 遮罩 ---------------- */
+function showOverlay(title,html,btn,cb){
+  $('#ovT').innerHTML=title; $('#ovP').innerHTML=html;
+  $('#overlay').classList.remove('hide');
+  const b=$('#ovBtn'), b2=$('#ovBtn2');
+  b.classList.remove('hide'); b.textContent=btn; b.onclick=cb;
+  b2.classList.add('hide');
+}
+function showStart(){
+  G=null; stopLoop();
+  boardEl.querySelectorAll('.g').forEach(e=>e.remove());
+  $('#shipBox').classList.remove('hide');
+  $('#hScore').textContent='0'; $('#hScoreSub').textContent='本关 0 · 累计 0';
+  $('#hV2').textContent='—'; $('#hV3').textContent='00:00'; $('#hBar2').style.width='0%'; $('#hBar3').style.width='0%';
+  $('#overlay').classList.remove('hide');
+  $('#ovT').innerHTML='毒星惊涛 · 同位素三消';
+  $('#ovP').innerHTML=`当前：<b style="color:#ffd77a">${curMode==='story'?'剧情模式':'时间模式'} · ${{easy:'简单 12×12',normal:'普通 10×10',hard:'困难 8×8'}[curDiff]}</b><br>
+    剧情模式 — 五关航路：曲速航程 → 太空垃圾 → 元素含量 → 红巨星编年史 → 返航联邦总部。<br>
+    时间模式 — 5 分钟限时，按分钟阶梯计价，终局自动引爆全部特殊矿物。<br>
+    <span style="color:#8aa3c0">6 种同位素矿物 · 6 类特殊矿物 · 反物质 5 种融合反应</span>`;
+  $('#ovBtn').classList.remove('hide'); $('#ovBtn').textContent='开始任务'; $('#ovBtn').onclick=startGame;
+  $('#ovBtn2').classList.add('hide');
+}
+function hideOverlay(){ $('#overlay').classList.add('hide'); }
+
+/* ---------------- 无操作提示 ---------------- */
+setInterval(()=>{
+  if(!G||!G.running||G.paused||G.over||G.anim) return;
+  if(Date.now()-G.lastHint>9000 && !G.sel){
+    G.lastHint=Date.now();
+    for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++){
+      if(c+1<G.n&&canSwap(r,c,r,c+1)){ hint(r,c); return; }
+      if(r+1<G.n&&canSwap(r,c,r+1,c)){ hint(r,c); return; }
+    }
+  }
+},1200);
+function hint(r,c){ const cell=G.grid[r][c]; const e=spr(cell.id); if(e){ e.classList.add('hint'); setTimeout(()=>e.classList.remove('hint'),1800);} }
+
+/* ---------------- UI 绑定 ---------------- */
+let curMode='story', curDiff='easy';
+$('#segMode').onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
+  [...$('#segMode').children].forEach(x=>x.classList.toggle('on',x===b)); curMode=b.dataset.m;
+  if(!G) showStart(); else toast('下一局生效：'+(curMode==='story'?'剧情模式':'时间模式')); };
+$('#segDiff').onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
+  [...$('#segDiff').children].forEach(x=>x.classList.toggle('on',x===b)); curDiff=b.dataset.d;
+  if(!G) showStart(); else toast('下一局生效：'+b.textContent.trim()); };
+$('#btnStart').onclick=startGame;
+$('#ovBtn').onclick=startGame;
+$('#btnPause').onclick=()=>{ if(!G||G.over) return; G.paused=!G.paused;
+  $('#btnPause').textContent=G.paused?'▶ 继续':'⏸ 暂停';
+  $('#btnPause').classList.toggle('on',G.paused);
+  if(G.paused) showOverlay('引擎待机', '曲速场已冻结，飞船维持惯性巡航。<br>点击继续回到任务。','继续',()=>{ hideOverlay(); G.paused=false; $('#btnPause').textContent='⏸ 暂停'; $('#btnPause').classList.remove('on'); });
+};
+$('#tabs').onclick=e=>{ const t=e.target.closest('.tab'); if(!t) return;
+  [...$('#tabs').children].forEach(x=>x.classList.toggle('on',x===t));
+  [...$('#pages').children].forEach(p=>p.classList.toggle('on',p.id===t.dataset.p)); };
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&G&&G.running) $('#btnPause').click(); });
+
+/* 触摸滑动支持 */
+let tsx=0,tsy=0,tsId=null;
+boardEl.addEventListener('touchstart',e=>{ const t=e.touches[0]; tsx=t.clientX; tsy=t.clientY; tsId=t.target.closest('.g')?.dataset.id||null; },{passive:true});
+boardEl.addEventListener('touchmove',e=>{
+  if(!tsId||!G||G.anim) return;
+  const t=e.touches[0], dx=t.clientX-tsx, dy=t.clientY-tsy;
+  if(Math.abs(dx)<14&&Math.abs(dy)<14) return;
+  const p=byId(+tsId); if(!p) return;
+  let r2=p.r,c2=p.c;
+  if(Math.abs(dx)>Math.abs(dy)) c2+=dx>0?1:-1; else r2+=dy>0?1:-1;
+  if(r2>=0&&r2<G.n&&c2>=0&&c2<G.n){ clearSel(); trySwap({r:p.r,c:p.c},{r:r2,c:c2}); }
+  tsId=null;
+},{passive:true});
+
+DIFF.easy.label='简单'; DIFF.normal.label='普通'; DIFF.hard.label='困难';
+window.__dbg={getG:()=>G,setG:v=>{G=v},getMode:()=>curMode,setMode:v=>{curMode=v},getDiff:()=>curDiff,setDiff:v=>{curDiff=v},
+  newId:()=>uid++,start:()=>startGame(),layout:()=>layout(),tap:id=>onTap(id),add:v=>addScore(v,'test'), fire:async(i,j,sp,color,mult)=>{const c=G.grid[i][j];const ks=await fireSpecial(i,j,sp!==undefined?sp:c.sp,color!==undefined?color:c.color,mult||1);for(const k of ks){const [rr,cc]=k.split(',').map(Number);if(G.grid[rr][cc])G.grid[rr][cc]=null;}applyGravity();G.anim=false;await settle();},
+  anti:async(i,j,color)=>{G.grid[i][j]={id:uid++,color:color,sp:5};layout();G.anim=false;await activateAnti(i,j,null);}};
+showStart();
+</script>
+</body>
+</html>
