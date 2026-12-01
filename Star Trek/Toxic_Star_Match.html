@@ -139,7 +139,7 @@ footer{text-align:center;color:var(--dim);font-size:11px;padding:16px 8px;positi
     <div class="mut" id="hScoreSub" style="font-size:10px">本关 0 · 累计 0</div></div>
   <div class="st"><div class="k" id="hK2">MISSION 任务</div><div class="v sp" id="hV2">—</div><div class="bar" id="hBar2Wrap"><i id="hBar2"></i></div></div>
   <div class="st"><div class="k" id="hK3">TIME 时间</div><div class="v sp" id="hV3">00:00</div><div class="bar r" id="hBar3Wrap"><i id="hBar3"></i></div></div>
-  <div class="st wide" id="shipBox"><div class="k">WARP ENGINE 曲速引擎 · 等级 <span id="hWarpLv">0</span></div>
+  <div class="st wide" id="shipBox" class="hide"><div class="k">WARP ENGINE 曲速引擎 · 等级 <span id="hWarpLv">0</span></div>
     <div class="v sp" id="hVel">0.5 c</div>
     <div id="warpDial"></div>
     <div class="mut" style="font-size:10px;margin-top:3px" id="hDist">距地球 0 ly · 距 S1-295 18000 ly</div>
@@ -254,11 +254,22 @@ const ORES = [
   {id:5, key:'th232', zh:'钍-232', en:'Th-232', css:'#eef4fb', css2:'#ffffff', sym:'Th'}
 ];
 const N = ORES.length;
+const $ = s => document.querySelector(s);
 const SP_NAME = {1:'镭-226 炸弹',2:'锕-227 激光束',3:'钍-230 激光束',4:'钋-210 激光束',5:'反物质方块'};
+const SP={NONE:0,BOMB:1,LINE:2,COL:3,CROSS:4,ANTI:5};
+const SP_GLYPH={[SP.BOMB]:'☢',[SP.LINE]:'▤',[SP.COL]:'▥',[SP.CROSS]:'✛',[SP.ANTI]:'◎'};
 const DIFF = {easy:{n:12,cell:38}, normal:{n:10,cell:42}, hard:{n:8,cell:48}};
 const TIME_MOD_SECONDS = 300;   // 时间模式 5 分钟
+const BASE_SPEED=0.5, LY=18000, V_MAX=LY, SHIP_SEC_PER_REAL=60, SEC_PER_YEAR=31557600;
+const ORE_N = 6;
 
-const $ = s => document.querySelector(s);
+
+/* ---- 形状分析 ----
+   核心：分别求「最长横线长度 H.len」和「最长竖线长度 V.len」
+   H.len>=3 且 V.len>=3  → 十字型（T / L），主线取更长者，另一方向为臂
+   只有一向 >=3          → 单线型，长度 = max(H.len,V.len)
+   swap 用于区分 T（臂接主线中段）与 L（臂接主线端点）                     */
+
 const rnd = (a,b)=>a+Math.random()*(b-a);
 const ri  = n => Math.floor(Math.random()*n);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -268,7 +279,7 @@ const AC = window.AudioContext || window.webkitAudioContext;
 let actx=null;
 function ac(){ if(!actx && AC) actx=new AC(); return actx; }
 function beep(freq,dur,type,vol,slide){
-  if(!$('#chkSfx').checked) return;
+  if(!sfxOn()) return;
   const c=ac(); if(!c) return;
   const o=c.createOscillator(), g=c.createGain();
   o.type=type||'sine'; o.frequency.setValueAtTime(freq,c.currentTime);
@@ -279,7 +290,7 @@ function beep(freq,dur,type,vol,slide){
   o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime+dur+0.03);
 }
 function noise(dur,vol,lp){
-  if(!$('#chkSfx').checked) return;
+  if(!sfxOn()) return;
   const c=ac(); if(!c) return;
   const b=c.createBuffer(1,c.sampleRate*dur,c.sampleRate), d=b.getChannelData(0);
   for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);
@@ -288,7 +299,10 @@ function noise(dur,vol,lp){
   const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=lp||1400;
   s.connect(f); f.connect(g); g.connect(c.destination); s.start();
 }
+function sfxOn(){ if(!SFX._el) SFX._el=$('#chkSfx'); return SFX._el ? SFX._el.checked : true; }
 const SFX = {
+  _el:null,
+
   swap(){beep(520,0.07,'triangle',0.12,680);},
   bad(){beep(180,0.16,'sawtooth',0.10,110);},
   match(c){beep(440*Math.pow(1.09,c),0.10,'triangle',0.13,660*Math.pow(1.09,c));},
@@ -302,7 +316,8 @@ const SFX = {
 };
 
 /* ---------------- 背景星空 ---------------- */
-(function stars(){
+
+function startStars(){
   const cv=$('#star'), x=cv.getContext('2d'); let w,h,pts=[];
   function resize(){ w=cv.width=innerWidth; h=cv.height=innerHeight;
     pts=Array.from({length:Math.min(220,Math.floor(w*h/5200))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.4+0.2,a:Math.random()*0.7+0.2,v:Math.random()*0.012+0.002})); }
@@ -315,14 +330,16 @@ const SFX = {
     pts.forEach(p=>{ p.y-=p.v*(1+hot*9); if(p.y<0){p.y=h;p.x=Math.random()*w;}
       x.beginPath(); x.fillStyle= hot>0.3 ? `rgba(${180+hot*75|0},${200-hot*60|0},255,${p.a})` : `rgba(220,235,255,${p.a})`;
       x.arc(p.x,p.y,p.r*(1+hot*1.6),0,7); x.fill(); });
-    if(hot>0.2){ x.strokeStyle=`rgba(120,180,255,${hot*0.10})`; x.lineWidth=1;
+  if(hot>0.2){ x.strokeStyle=`rgba(120,180,255,${hot*0.10})`; x.lineWidth=1;
       for(let i=0;i<9;i++){ const yy=(t*(6+hot*22)+i*h/9)%h; x.beginPath(); x.moveTo(0,yy); x.lineTo(w,yy+Math.sin(t/20+i)*22); x.stroke(); } }
     requestAnimationFrame(loop);
   } loop();
-})();
+}
 
-/* ---------------- 游戏状态 ---------------- */
 let G = null;
+/* ---------------- 游戏状态 ---------------- */
+const boardEl=$('#board'), bgCv=$('#bg'), fxEl=$('#fx');
+
 let uid = 1;
 function blankState(){
   return {mode:'story', diff:'easy', n:12, cell:38,
@@ -363,7 +380,6 @@ function newGrid(n){
 }
 
 /* ---------------- 渲染 ---------------- */
-const boardEl=$('#board'), bgCv=$('#bg'), fxEl=$('#fx');
 function layout(){
   const n=G.n, cell=G.cell;
   const size=n*cell+8;
@@ -407,7 +423,6 @@ function shade(hex,amt){
   r=clamp(r+amt,0,255); g=clamp(g+amt,0,255); b=clamp(b+amt,0,255);
   return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');
 }
-const SP_GLYPH={1:'☢',2:'▤',3:'▥',4:'✛',5:'◎'};
 function mkSprite(cell,r,c){
   const el=document.createElement('div');
   el.className='g'; el.dataset.id=cell.id;
@@ -452,14 +467,6 @@ function logMsg(t,cls){
 function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove('on'),1900); }
 
 /* ===== 核心纯逻辑（可脱离浏览器测试） ===== */
-const ORE_N = 6;
-
-
-/* ---- 形状分析 ----
-   核心：分别求「最长横线长度 H.len」和「最长竖线长度 V.len」
-   H.len>=3 且 V.len>=3  → 十字型（T / L），主线取更长者，另一方向为臂
-   只有一向 >=3          → 单线型，长度 = max(H.len,V.len)
-   swap 用于区分 T（臂接主线中段）与 L（臂接主线端点）                     */
 function analyze(cells, swap){
   /* 线长：按行/列去重（交叉格在横、竖各计 1，符合"几连"的视觉直觉） */
   const rowCols={}, colRows={};
@@ -502,7 +509,7 @@ function findMatches(grid){
   if(!M.some(row=>row.some(Boolean))) return [];
   const seen=Array.from({length:n},()=>new Array(n).fill(false)), marks=[];
   for(let r=0;r<n;r++)for(let c=0;c<n;c++){
-    if(M[r][c] && !seen[r][c]){
+    if(M[r][c] && !seen[r][c] && grid[r][c]){
       const color=grid[r][c].color, stack=[[r,c]], cells=[]; seen[r][c]=true;
       while(stack.length){ const [y,x]=stack.pop(); cells.push([y,x]);
         [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dy,dx])=>{ const ny=y+dy,nx=x+dx;
@@ -527,10 +534,12 @@ function planSpawns(groups, swap){
   const gp = groups.find(g=>g.cells.some(([r,c])=>r===swap.r&&c===swap.c)) || groups[0];
   if(!gp) return [];
   const s = analyze(gp.cells, swap);
+  const alive = gp.cells.find(([r,c])=>G.grid[r][c]);
+  if(!alive) return [];
   const at = gp.cells.some(([r,c])=>r===swap.r&&c===swap.c) ? {r:swap.r,c:swap.c}
-                                                            : {r:gp.cells[0][0], c:gp.cells[0][1]};
+                                                            : {r:alive[0], c:alive[1]};
   const color = gp.color, out=[];
-  const second = ()=>{ const o=gp.cells.find(([r,c])=>!(r===at.r&&c===at.c)); return o?{r:o[0],c:o[1]}:null; };
+  const second = ()=>{ const o=gp.cells.find(([r,c])=>!(r===at.r&&c===at.c)&&G.grid[r][c]); return o?{r:o[0],c:o[1]}:null; };
   if(!s.cross){
     if(s.L>=5) out.push({...at,sp:SP.ANTI,color});
     else if(s.L===4) out.push({...at,sp:SP.BOMB,color});
@@ -550,9 +559,10 @@ function planSpawns(groups, swap){
 
 /* ---- 计分（三难度完全一致） ---- */
 function comboMult(chain){ return Math.min(5, [0,1,1.5,2,3,4,5][chain] || 5); }
+// 剧情模式：三消固定 100 分，超出 3 个的每个 +10，再乘连消倍率
 function scoreForMatch(mode, cleared, mult, timeBase){
-  if(mode==='story') return Math.round((100 + Math.max(0,cleared-3)*10) * mult);
-  return Math.round(cleared * (timeBase||100) * (mult/ (timeBase/100)) / 1) ; // 占位，实际用下方
+  const base = mode==='story' ? 100 : (timeBase||100);
+  return Math.round((base + Math.max(0,cleared-3)*10) * mult);
 }
 // 时间模式：每次三消基础分按分钟阶梯，再乘连锁倍率
 function timeScore(cleared, mult, base){ return Math.round(base * mult + Math.max(0,cleared-3)*10*mult); }
@@ -565,7 +575,6 @@ function timeBaseOf(leftSec){
 const TIME_MOD_MAX = 300;
 
 /* ---- 曲速 ---- */
-const BASE_SPEED=0.5, LY=18000, V_MAX=LY, SHIP_SEC_PER_REAL=60, SEC_PER_YEAR=31557600;
 function warpSpeedOf(w){ return w<=0 ? BASE_SPEED : Math.min(V_MAX, BASE_SPEED*Math.pow(10,w)); }
 function warpGain(chain){ return chain>=4?1.0 : chain===3?0.62 : chain===2?0.34 : 0.16; }
 
@@ -645,6 +654,7 @@ function clearSel(){ if(G.sel){ const e=spr(G.sel.id); if(e) e.classList.remove(
 function byId(id){ for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++) if(G.grid[r][c].id===id) return {r,c,cell:G.grid[r][c]}; return null; }
 
 function canSwap(r1,c1,r2,c2){
+  if(!G.grid[r1][c1]||!G.grid[r2][c2]) return false;
   const a=G.grid[r1][c1], b=G.grid[r2][c2];
   if(a.sp===SP.ANTI||b.sp===SP.ANTI) return true;               // 反物质可与任意相邻交换
   const g2=cloneGrid(G.grid);
@@ -678,7 +688,8 @@ async function trySwap(a,b){
 }
 function swapCells(a,b){ const g=G.grid, t=g[a.r][a.c]; g[a.r][a.c]=g[b.r][b.c]; g[b.r][b.c]=t; }
 function animSwap(a,b){
-  const e1=spr(G.grid[b.r][b.c].id), e2=spr(G.grid[a.r][a.c].id);
+  const e1=G.grid[b.r][b.c]&&spr(G.grid[b.r][b.c].id), e2=G.grid[a.r][a.c]&&spr(G.grid[a.r][a.c].id);
+  if(!e1||!e2) return wait(0);
   posEl(e1,a.r,a.c); posEl(e2,b.r,b.c);
   return wait(190);
 }
@@ -699,10 +710,11 @@ async function resolveBoard(firstMatches, lastSwap){
     // 计分
     let cleared=0;
     groups.forEach(gp=>cleared+=gp.cells.length);
-    addScore(scoreForMatch(cleared,mult), '连消 ×'+chain);
+    G.timeBase=timeBase();
+    addScore(G.mode==='story'?scoreForMatch('story',cleared,mult):timeScore(cleared,mult,G.timeBase), '连消 ×'+chain);
         // 特殊方块奖励（被卷入引爆的）
-    const specialsHit=[];
-    groups.forEach(gp=>gp.cells.forEach(([r,c])=>{ const s=G.grid[r][c].sp; if(s!==SP.NONE) specialsHit.push({r,c,sp:s,color:G.grid[r][c].color}); }));
+    const specialsHit=[], seenHit=new Set();
+    groups.forEach(gp=>gp.cells.forEach(([r,c])=>{ if(seenHit.has(r+','+c)) return; const s=G.grid[r][c]&&G.grid[r][c].sp; if(s) { seenHit.add(r+','+c); specialsHit.push({r,c,sp:s,color:G.grid[r][c].color}); } }));
     // 视觉
     groups.forEach(gp=>fxGroup(gp,mult));
     SFX.match(chain);
@@ -718,8 +730,9 @@ async function resolveBoard(firstMatches, lastSwap){
     // 执行删除
     const popProm=[];
     killSet.forEach(k=>{ const [r,c]=k.split(',').map(Number);
-      const cell=G.grid[r][c]; if(!cell) return;
-      const e=spr(cell.id); if(e){ e.classList.add('pop'); popProm.push(e); }
+      const cell=G.grid[r][c];
+      if(cell){ const e=spr(cell.id); if(e){ e.classList.add('pop'); popProm.push(e); } }
+      else if(spawnMap[k]){ const e=boardEl.querySelector('.g.born'); if(e){ e.classList.add('pop'); popProm.push(e);} }
       G.grid[r][c]=null; });
     await wait(210);
     // 放置新特殊方块
@@ -735,12 +748,13 @@ async function resolveBoard(firstMatches, lastSwap){
     if(groups.length) await wait(120);
   }
   G.combo=0;
+  applyGravity();
 }
 
 /* 形状 → 特殊方块规划 */
 /* 特殊方块引爆 */
 async function fireSpecial(r,c,sp,color,mult,silent){
-  const out=[]; G._fdel=[];
+  const out=[]; const fdel=[];
   const push=(rr,cc)=>{ if(rr>=0&&rr<G.n&&cc>=0&&cc<G.n&&G.grid[rr][cc]) out.push(rr+','+cc); };
   if(sp===SP.BOMB){
     SFX.bomb(); fxText(r,c,'☢ 镭-226 3×3','#ffb03a'); ring(r,c,'#ffb03a');
@@ -760,14 +774,14 @@ async function fireSpecial(r,c,sp,color,mult,silent){
     for(let rr=0;rr<G.n;rr++) push(rr,c);
     addScore(40*mult,'钋-210 激光');
   } else if(sp===SP.ANTI){
-    if(!silent){ await antiClearColor(r,c,color,mult); } else { G._fdel.push(r+','+c); out.push(r+','+c); }
+    if(!silent){ await antiClearColor(r,c,color,mult); } else { fdel.push(r+','+c); out.push(r+','+c); }
   }
   // 连锁：被波及的特殊方块继续引爆
   const chainOut=[];
   for(const k of out){ const [rr,cc]=k.split(',').map(Number);
     const cell=G.grid[rr][cc]; if(cell && cell.sp!==SP.NONE && !(rr===r&&cc===c)) chainOut.push({r:rr,c:cc,sp:cell.sp,color:cell.color}); }
-  for(const s of chainOut){ const more=await fireSpecial(s.r,s.c,s.sp,s.color,mult,true); more.forEach(k=>out.push(k)); }
-  for(const k of G._fdel){ const [rr,cc]=k.split(',').map(Number); if(G.grid[rr][cc]) G.grid[rr][cc]=null; }
+  for(const s of chainOut){ const more=(await fireSpecial(s.r,s.c,s.sp,s.color,mult,true))||[]; more.forEach(k=>{ if(!out.includes(k)) out.push(k); }); }
+  for(const k of fdel){ const [rr,cc]=k.split(',').map(Number); const cc2=G.grid[rr][cc]; if(cc2){ const e=spr(cc2.id); if(e) e.classList.add('pop'); G.grid[rr][cc]=null; } }
   return out;
 }
 /* 收集 extra：引爆后需要删除的格子（含特殊连锁） */
@@ -823,14 +837,15 @@ async function activateAnti(ar,ac,targetInfo){
   // 触发转化后的特殊方块
   const trig=[];
   for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++){ const cc=G.grid[r][c]; if(cc && cc.sp!==SP.NONE && !(r===ar&&c===ac)) trig.push({r,c,sp:cc.sp,color:cc.color}); }
-  for(const s of trig){ const ks=await fireSpecial(s.r,s.c,s.sp,s.color,mult); 
-    for(const k of ks){ const [rr,cc]=k.split(',').map(Number); if(G.grid[rr][cc]) G.grid[rr][cc]=null; } }
+  for(const s of trig){ const ks=(await fireSpecial(s.r,s.c,s.sp,s.color,mult))||[]; addScore(Math.max(ks.length,1)*20*mult,'连锁引爆');
+    for(const k of ks){ const [rr,cc]=k.split(',').map(Number); const cc2=G.grid[rr][cc]; if(cc2){ const e=spr(cc2.id); if(e) e.classList.add('pop'); G.grid[rr][cc]=null; } } }
   // 反物质自身消失
   G.grid[ar][ac]=null;
   await wait(240); G.anim=false; await settle();
 }
 async function antiClearColor(ar,ac,color,mult){
   const cell=G.grid[ar][ac];
+  if(!cell){ G.anim=false; return; }
   SFX.anti(); ring(ar,ac,'#ffffff'); shakeBoard();
   fxText(ar,ac,'◎ '+ORES[color].zh+' 全清','#ffffff');
   let k=0;
@@ -844,9 +859,9 @@ async function antiClearColor(ar,ac,color,mult){
     if(cc && cc.color===color && !(r===ar&&c===ac)){ const e=spr(cc.id); if(e) e.classList.add('pop'); G.grid[r][c]=null; } }
   if(cell) { const e=spr(cell.id); if(e) e.classList.add('pop'); G.grid[ar][ac]=null; }
   logMsg(`反物质方块湮灭 ${ORES[color].zh} ×${k}`,'w');
-  addScore(Math.max(k,1)*20*mult,'反物质同色清除');
-  for(const s of trig){ const ks=await fireSpecial(s.r,s.c,s.sp,s.color,mult);
-    for(const kk of ks){ const [rr,cc]=kk.split(',').map(Number); if(G.grid[rr][cc]) G.grid[rr][cc]=null; } }
+  addScore(Math.max(k,1)*100*mult,'反物质同色清除');
+  for(const s of trig){ const ks=(await fireSpecial(s.r,s.c,s.sp,s.color,mult))||[]; addScore(Math.max(ks.length,1)*20*mult,'连锁引爆');
+    for(const kk of ks){ const [rr,cc]=kk.split(',').map(Number); const cc2=G.grid[rr][cc]; if(cc2){ const e=spr(cc2.id); if(e) e.classList.add('pop'); G.grid[rr][cc]=null; } } }
   await wait(250); G.anim=false; await settle();
 }
 function countColors(){ const cnt=new Array(N).fill(0);
@@ -874,6 +889,7 @@ function applyGravity(){
 async function settle(){
   // 稳定后再检查死局
   if(G.over) return;
+  if(G.running && G.grid.length && G.grid.some(row=>row.some(c=>!c))) applyGravity();
   let guard=0;
   while(!hasMoves() && guard++<6){
     logMsg('无可用步数 —— 曲速场重排同位素矩阵','w');
@@ -928,7 +944,7 @@ function fxGroup(gp,mult){
 }
 function shakeBoard(){ const b=$('#boardWrap'); b.classList.add('shake'); setTimeout(()=>b.classList.remove('shake'),700); }
 (function(){ const s=document.createElement('style');
-  s.textContent='.shake{animation:shk .12s linear 6}@keyframes shk{25%{transform:translate(3px,-2px)}75%{transform:translate(-3px,2px)}}';
+  s.textContent='@keyframes fxA{0%{opacity:.9}100%{opacity:0;transform:translateY(-14px)}}.fx{animation:fxA .8s ease-out forwards}.ring{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid #fff;animation:fxA .6s ease-out forwards;pointer-events:none}.shake{animation:shk .12s linear 6}@keyframes shk{25%{transform:translate(3px,-2px)}75%{transform:translate(-3px,2px)}}';
   document.head.appendChild(s); })();
 function flash(){ const d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;background:#fff;z-index:80;pointer-events:none;animation:fxA .6s ease-out forwards';
@@ -960,11 +976,13 @@ function bumpWarp(chain){
     flash();
   }
   G.energy = Math.min(1, (G.energy||0) + 0.25 + chain*0.12);
+  if(G.warp>(G.peakWarp||0)) G.peakWarp=G.warp;
 }
 function pow10(k){ return Math.pow(10,k); }
 function warpSpeed(){
   if(G.warp<=0) return BASE_SPEED;
-  return Math.min(V_MAX, BASE_SPEED*pow10(G.warp));
+  // 曲速每升 1 级速度 ×10；上限 1 光年/秒（约 4.3 级）
+  return Math.min(V_MAX, BASE_SPEED*Math.pow(10, Math.min(G.warp, 4.3)));
 }
 /* 时间模式倍率（每三消基础分） */
 function timeBase(){ return timeBaseOf(G.tLeft); }
@@ -985,8 +1003,8 @@ function tickStory(dt){
   G.elapsed+=dt; G.chapTime+=dt;
   const shipDt = dt*SHIP_SEC_PER_REAL;    // 飞船秒
   // 引擎能量衰减：不消除则缓慢回落到 0.5c
-  G.energy = Math.max(0, (G.energy||0) - dt*0.34);
-  if(G.energy<=0.001) G.warp = Math.max(0, G.warp - dt*0.9);
+  G.energy = Math.max(0, (G.energy||0) - dt*0.5);
+  if(G.energy<=0.001) G.warp = Math.max(0, G.warp - dt*1.6);   // 停止消除后缓慢回落到 0.5c
   G.speed = warpSpeed();
   if(chap.board==='warp'){
     const dy = G.speed * (shipDt/SEC_PER_YEAR);   // 光年
@@ -1057,11 +1075,12 @@ function startGame(){
   G.label={easy:'简单',normal:'普通',hard:'困难'}[curDiff];
   G.score=0; G.levelScore=0; G.totalScore=0; G.chap=1; G.chapScore=0;
   G.dist=0; G.warp=0; G.speed=BASE_SPEED; G.elapsed=0; G.progress=0; G.chapTime=0;
-  G.tLeft=TIME_MOD_SECONDS; G.levelResults=[];
+  G.tLeft=TIME_MOD_SECONDS; G.levelResults=[]; G.peakWarp=0;
   $('#log').innerHTML='';
-  layout();
   hideOverlay();
   G.running=true; G.paused=false; G.over=false;
+  G.grid=newGrid(G.n);
+  layout();
   lastT=performance.now(); rafId=requestAnimationFrame(loop);
   if(G.mode==='story'){
     logMsg(`舰长，奥德赛2267号已脱离地球轨道。目标：船尾座 S1-295，18,000 光年。`,'g');
@@ -1077,7 +1096,7 @@ function stopLoop(){ if(rafId) cancelAnimationFrame(rafId); rafId=null; }
 
 function finishChapter(){
   const chap=CHAPS[G.chap-1];
-  const rec={chap:G.chap, name:chap.name, score:G.chapScore, time:G.chapTime, dist:G.dist};
+  const rec={chap:G.chap, name:chap.name, score:G.chapScore, time:G.chapTime, dist:G.dist,peakWarp:G.peakWarp||0};
   G.levelResults.push(rec);
   G.totalScore+=G.chapScore;
   G.chapScore=0; G.chapTime=0;
@@ -1086,7 +1105,7 @@ function finishChapter(){
   if(G.chap>=5){ gameClear(); return; }
   G.chap++;
   const nc=CHAPS[G.chap-1];
-  G.dist=0; G.warp=0; G.speed=BASE_SPEED; G.progress=0; G.energy=0;
+  G.dist=0; G.warp=0; G.peakWarp=0; G.speed=BASE_SPEED; G.progress=0; G.energy=0;
   G.busy=1;
   showOverlay(`第 ${chap.id} 关完成`, 
     `<b style="color:#ffd77a">${chap.name}</b><br>本关得分 <b class="big">${fmtBig(rec.score)}</b>
@@ -1115,15 +1134,15 @@ function timeUp(){
     // 终局清算：点燃所有特殊方块
     const targets=[];
     for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++){ const cc=G.grid[r][c];
-      if(cc && (cc.sp===SP.BOMB||cc.sp===SP.CROSS||cc.sp===SP.ANTI)) targets.push({r,c,sp:cc.sp,color:cc.color}); }
+      if(cc && cc.sp!==SP.NONE) targets.push({r,c,sp:cc.sp,color:cc.color}); }
     let mult=3;
     for(const t of targets){
       if(!G.grid[t.r][t.c]) continue;
       if(t.sp===SP.ANTI){ const cnt=countColors();
         const most=cnt.reduce((a,b,i)=>b>a.n?{n:b,i}:a,{n:-1,i:0}).i;
         await antiClearColor(t.r,t.c,most,mult); }
-      else { const ks=await fireSpecial(t.r,t.c,t.sp,t.color,mult);
-        for(const k of ks){ const [rr,cc]=k.split(',').map(Number); if(G.grid[rr][cc]) G.grid[rr][cc]=null; }
+      else { const ks=(await fireSpecial(t.r,t.c,t.sp,t.color,mult))||[];
+        for(const k of ks){ const [rr,cc]=k.split(',').map(Number); const cc2=G.grid[rr][cc]; if(cc2){ const e=spr(cc2.id); if(e) e.classList.add('pop'); G.grid[rr][cc]=null; } }
         applyGravity(); await wait(240);
         const ms=findMatches(G.grid); if(ms.length){ await resolveBoard(ms,null); } }
       mult=3;
@@ -1154,6 +1173,7 @@ function gameOverTime(){
 
 /* ---------------- 遮罩 ---------------- */
 function showOverlay(title,html,btn,cb){
+  if(window._showOverlaBusy) return; window._showOverlaBusy=true; setTimeout(()=>{window._showOverlaBusy=false},0);
   $('#ovT').innerHTML=title; $('#ovP').innerHTML=html;
   $('#overlay').classList.remove('hide');
   const b=$('#ovBtn'), b2=$('#ovBtn2');
@@ -1161,6 +1181,7 @@ function showOverlay(title,html,btn,cb){
   b2.classList.add('hide');
 }
 function showStart(){
+  if(window._showStarBusy) return; window._showStarBusy=true; setTimeout(()=>{window._showStarBusy=false},0);
   G=null; stopLoop();
   boardEl.querySelectorAll('.g').forEach(e=>e.remove());
   $('#shipBox').classList.remove('hide');
@@ -1175,11 +1196,12 @@ function showStart(){
   $('#ovBtn').classList.remove('hide'); $('#ovBtn').textContent='开始任务'; $('#ovBtn').onclick=startGame;
   $('#ovBtn2').classList.add('hide');
 }
-function hideOverlay(){ $('#overlay').classList.add('hide'); }
+function hideOverlay(){
+  if(window._hideOverlaBusy) return; window._hideOverlaBusy=true; setTimeout(()=>{window._hideOverlaBusy=false},0); $('#overlay').classList.add('hide'); }
 
 /* ---------------- 无操作提示 ---------------- */
 setInterval(()=>{
-  if(!G||!G.running||G.paused||G.over||G.anim) return;
+  if(!ready||!G||!G.running||G.paused||G.over||G.anim) return;
   if(Date.now()-G.lastHint>9000 && !G.sel){
     G.lastHint=Date.now();
     for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++){
@@ -1192,6 +1214,7 @@ function hint(r,c){ const cell=G.grid[r][c]; const e=spr(cell.id); if(e){ e.clas
 
 /* ---------------- UI 绑定 ---------------- */
 let curMode='story', curDiff='easy';
+let ready=false;
 $('#segMode').onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
   [...$('#segMode').children].forEach(x=>x.classList.toggle('on',x===b)); curMode=b.dataset.m;
   if(!G) showStart(); else toast('下一局生效：'+(curMode==='story'?'剧情模式':'时间模式')); };
@@ -1226,9 +1249,12 @@ boardEl.addEventListener('touchmove',e=>{
 
 DIFF.easy.label='简单'; DIFF.normal.label='普通'; DIFF.hard.label='困难';
 window.__dbg={getG:()=>G,setG:v=>{G=v},getMode:()=>curMode,setMode:v=>{curMode=v},getDiff:()=>curDiff,setDiff:v=>{curDiff=v},
-  newId:()=>uid++,start:()=>startGame(),layout:()=>layout(),tap:id=>onTap(id),add:v=>addScore(v,'test'), fire:async(i,j,sp,color,mult)=>{const c=G.grid[i][j];const ks=await fireSpecial(i,j,sp!==undefined?sp:c.sp,color!==undefined?color:c.color,mult||1);for(const k of ks){const [rr,cc]=k.split(',').map(Number);if(G.grid[rr][cc])G.grid[rr][cc]=null;}applyGravity();G.anim=false;await settle();},
+  newId:()=>uid++,start:()=>startGame(),layout:()=>layout(),tap:id=>onTap(id),add:v=>addScore(v,'test'), fire:async(i,j,sp,color,mult)=>{const c=G.grid[i][j];const ks=await fireSpecial(i,j,sp!==undefined?sp:c.sp,color!==undefined?color:c.color,mult||1);for(const k of ks){const [rr,cc]=k.split(',').map(Number);const z=G.grid[rr][cc];if(z){const e=spr(z.id);if(e)e.remove();G.grid[rr][cc]=null;}}applyGravity();G.anim=false;await settle();},
   anti:async(i,j,color)=>{G.grid[i][j]={id:uid++,color:color,sp:5};layout();G.anim=false;await activateAnti(i,j,null);}};
 showStart();
+startStars();
+ready=true;
+if(window.__autoStart) startGame();
 </script>
 </body>
 </html>
