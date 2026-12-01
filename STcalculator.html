@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星际迷航计算器</title>
+<script src="https://cdn.jsdelivr.net/npm/break_infinity.js@2.0.0/dist/break_infinity.min.js"></script>
+<style>
+  :root{
+    --bg:#1b1b1f;
+    --panel:#2b2b30;
+    --panel-2:#3a3a41;
+    --btn:#3a3a41;
+    --btn-hover:#4a4a52;
+    --btn-func:#2a2d33;
+    --btn-func-hover:#3a3e46;
+    --btn-accent:#0f6cbd;
+    --btn-accent-hover:#1a7fd4;
+    --btn-equal:#0f6cbd;
+    --btn-equal-hover:#1a7fd4;
+    --txt:#f3f3f5;
+    --txt-dim:#b8b8c0;
+    --txt-func:#f7d64a;
+    --border:#4a4a52;
+    --gold:#f7d64a;
+    --lcars-blue:#5a9bd4;
+    --lcars-orange:#f0a050;
+    --invalid:#ff6b6b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:"Segoe UI","WenQuanYi Micro Hei",system-ui,sans-serif;
+    background:radial-gradient(ellipse at top,#0a0e1a 0%,#05070f 60%,#000 100%);
+    color:var(--txt);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    padding:16px;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed;inset:0;
+    background:
+      radial-gradient(1px 1px at 10% 20%,#fff,transparent),
+      radial-gradient(1px 1px at 30% 60%,#cde,transparent),
+      radial-gradient(1.5px 1.5px at 70% 30%,#fff,transparent),
+      radial-gradient(1px 1px at 85% 75%,#adf,transparent),
+      radial-gradient(1px 1px at 50% 85%,#fff,transparent),
+      radial-gradient(1.5px 1.5px at 20% 80%,#fde,transparent),
+      radial-gradient(1px 1px at 90% 15%,#fff,transparent),
+      radial-gradient(1.5px 1.5px at 60% 50%,#9cf,transparent);
+    opacity:.55;
+    pointer-events:none;
+    z-index:0;
+    animation:twinkle 6s ease-in-out infinite alternate;
+  }
+  @keyframes twinkle{from{opacity:.35}to{opacity:.7}}
+
+  .calc{
+    position:relative;z-index:1;
+    width:100%;max-width:440px;
+    background:linear-gradient(180deg,#24242a 0%,#1c1c21 100%);
+    border:1px solid #3a3a44;
+    border-radius:14px;
+    box-shadow:0 30px 70px rgba(0,0,0,.7),0 0 40px rgba(90,155,212,.15);
+    overflow:hidden;
+  }
+  .titlebar{
+    display:flex;align-items:center;gap:10px;
+    padding:10px 16px;
+    background:linear-gradient(90deg,var(--lcars-blue),var(--lcars-orange));
+    color:#0a0a0f;
+    font-weight:700;letter-spacing:.5px;
+  }
+  .titlebar .badge{
+    width:22px;height:22px;border-radius:50%;
+    background:#0a0a0f;color:var(--gold);
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px;
+    box-shadow:0 0 8px rgba(247,214,74,.6);
+  }
+  .titlebar .name{font-size:15px;}
+  .titlebar .sub{margin-left:auto;font-size:11px;font-weight:600;opacity:.75;}
+
+  .display{
+    padding:18px 20px 10px;
+    background:#17171b;
+    min-height:120px;
+    display:flex;flex-direction:column;justify-content:flex-end;
+    border-bottom:1px solid #2e2e35;
+  }
+  .expr-input{
+    width:100%;
+    background:transparent;border:none;outline:none;
+    color:var(--txt-dim);
+    font-size:16px;
+    text-align:right;
+    font-family:"Consolas","Courier New",monospace;
+    padding:4px 0;
+    letter-spacing:.5px;
+  }
+  .result{
+    width:100%;
+    text-align:right;
+    font-size:34px;
+    font-weight:300;
+    font-family:"Consolas","Courier New",monospace;
+    padding:6px 0 2px;
+    word-break:break-all;
+    min-height:44px;
+    color:var(--txt);
+    transition:color .2s;
+  }
+  .result.tree{
+    color:var(--gold);
+    font-weight:600;
+    text-shadow:0 0 14px rgba(247,214,74,.55);
+    letter-spacing:1px;
+  }
+  .result.treemax{
+    color:#5ad1ff;
+    font-weight:600;
+    text-shadow:0 0 14px rgba(90,209,255,.5);
+    letter-spacing:.5px;
+  }
+  .result.err{color:#ff9f43;font-size:19px;font-weight:500;}
+  .result.invalid{color:var(--invalid);font-size:24px;font-weight:600;}
+
+  /* 提示气泡 */
+  .tree-info{
+    max-height:0;opacity:0;overflow:hidden;
+    transition:max-height .35s ease,opacity .35s,margin .35s,padding .35s;
+    margin:0 20px;
+    background:linear-gradient(135deg,rgba(247,214,74,.12),rgba(90,155,212,.12));
+    border:1px solid rgba(247,214,74,.35);
+    border-radius:10px;
+    color:var(--txt-dim);
+    font-size:12.5px;line-height:1.6;
+    padding:0 14px;
+  }
+  .tree-info.show{
+    max-height:300px;opacity:1;margin:10px 20px 0;padding:12px 14px;
+  }
+  .tree-info b{color:var(--gold);}
+  .tree-info .head{color:var(--gold);font-weight:700;display:block;margin-bottom:4px;}
+
+  .keys{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:8px;
+    padding:16px 18px 20px;
+  }
+  button{
+    border:none;outline:none;cursor:pointer;
+    border-radius:9px;
+    font-size:16px;
+    padding:0;
+    height:52px;
+    color:var(--txt);
+    background:var(--btn);
+    transition:background .12s,transform .05s;
+    user-select:none;
+    font-family:inherit;
+    display:flex;align-items:center;justify-content:center;
+  }
+  button:hover{background:var(--btn-hover);}
+  button:active{transform:scale(.94);}
+  button.func{background:var(--btn-func);color:var(--txt-func);font-size:14px;}
+  button.func:hover{background:var(--btn-func-hover);}
+  button.op{background:var(--btn-func);color:var(--lcars-blue);font-size:18px;}
+  button.op:hover{background:var(--btn-func-hover);}
+  button.num{background:var(--panel-2);font-size:18px;}
+  button.num:hover{background:var(--btn-hover);}
+  button.accent{background:var(--btn-accent);color:#fff;}
+  button.accent:hover{background:var(--btn-accent-hover);}
+  button.equal{background:var(--btn-equal);color:#fff;font-size:20px;}
+  button.equal:hover{background:var(--btn-equal-hover);}
+  button.wide{grid-column:span 2;}
+  .keys .sup{font-size:11px;vertical-align:super;opacity:.8;}
+
+  .hint{
+    text-align:center;font-size:11px;color:var(--txt-dim);
+    padding:0 20px 16px;opacity:.75;line-height:1.6;
+  }
+  .hint kbd{
+    background:#333; border:1px solid #555; border-radius:4px;
+    padding:0 5px;font-family:monospace;color:var(--lcars-blue);
+  }
+</style>
+</head>
+<body>
+<div class="calc">
+  <div class="titlebar">
+    <span class="badge">&#128640;</span>
+    <span class="name">星际迷航计算器</span>
+    <span class="sub">Star Trek Scientific</span>
+  </div>
+
+  <div class="display">
+    <input id="expr" class="expr-input" type="text" spellcheck="false" placeholder="输入算式…" autocomplete="off">
+    <div id="result" class="result">0</div>
+  </div>
+
+  <div id="treeInfo" class="tree-info">
+    <span class="head">&#9888; TREE(3)</span>
+    <b>TREE(3)</b> 的大小远超 break_infinity.js 的最大值（即 <b>TREE(3) &ne; 10^(2^53)</b>），甚至<b>远超葛立恒数（Graham's Number）</b>。它是一个大到无法用任何常规记号或可观测宇宙来描述的数——本计算器已触及可计算的极限，欢迎来到数学的深空。
+  </div>
+
+  <div id="treeMaxInfo" class="tree-info">
+    <span class="head">&#128300; TREE(3) &rarr; 计算上限</span>
+    你直接输入的 <b>TREE(3)</b> 无法被真正表示，本计算器把它<b>截断为 break_infinity.js 的最大值 10^9,007,199,254,740,992（即 10^(2^53)）</b>。但请记住：<b>TREE(3) 的实际大小远超 break_infinity.js 的上限，甚至远超葛立恒数（Graham's Number）</b>——这里显示的只是本计算器能触及的天花板，而非 TREE(3) 的真值。
+  </div>
+
+  <div class="keys">
+    <!-- 第1行：科学函数 -->
+    <button class="func" data-ins="ln(">ln</button>
+    <button class="func" data-ins="log(">log</button>
+    <button class="func" data-ins="sqrt(">&radic;</button>
+    <button class="func" data-ins="pow10(">10<sup class="sup">x</sup></button>
+    <button class="func" data-ins="exp(">e<sup class="sup">x</sup></button>
+
+    <!-- 第2行 -->
+    <button class="func" data-ins="^">x<sup class="sup">y</sup></button>
+    <button class="func" data-ins="selfpow(">x<sup class="sup">x</sup></button>
+    <button class="func" data-ins="factorial(">n!</button>
+    <button class="func" data-ins="sin(">sin</button>
+    <button class="func" data-ins="cos(">cos</button>
+
+    <!-- 第3行 -->
+    <button class="func" data-ins="tan(">tan</button>
+    <button class="func" data-ins="abs(">abs</button>
+    <button class="func" data-ins="(">(</button>
+    <button class="func" data-ins=")">)</button>
+    <button class="accent" id="clearBtn">C</button>
+
+    <!-- 第4行 -->
+    <button class="num" data-ins="7">7</button>
+    <button class="num" data-ins="8">8</button>
+    <button class="num" data-ins="9">9</button>
+    <button class="op" data-ins="/">&divide;</button>
+    <button class="op" data-ins="backspace">&#9003;</button>
+
+    <!-- 第5行 -->
+    <button class="num" data-ins="4">4</button>
+    <button class="num" data-ins="5">5</button>
+    <button class="num" data-ins="6">6</button>
+    <button class="op" data-ins="*">&times;</button>
+    <button class="op" data-ins="pi">&#960;</button>
+
+    <!-- 第6行 -->
+    <button class="num" data-ins="1">1</button>
+    <button class="num" data-ins="2">2</button>
+    <button class="num" data-ins="3">3</button>
+    <button class="op" data-ins="-">&minus;</button>
+    <button class="equal wide" id="equalBtn" style="grid-row:span 2;">=</button>
+
+    <!-- 第7行 -->
+    <button class="num wide" data-ins="0" style="grid-column:span 2;">0</button>
+    <button class="num" data-ins=".">.</button>
+    <button class="op" data-ins="+">+</button>
+  </div>
+
+  <div class="hint">
+    <kbd>^^</kbd> 高德纳箭头（无按键，手动输入）：2^^5、3^^4、b=3 时 a&le;13 &nbsp;·&nbsp; <kbd>××</kbd>=b^a &nbsp;·&nbsp; <kbd>&ge;3</kbd> 个连续乘号 / <kbd>&ge;2</kbd> 个连续除号 → 语法错误<br>
+    <kbd>TREE(1)=1</kbd> <kbd>TREE(2)=3</kbd> <kbd>TREE(3)→10^(2^53)</kbd> <kbd>TREE(n≥4)=语法错误</kbd> &nbsp;·&nbsp; <kbd>BB(0..5)</kbd> <kbd>BB(5)≈4.7×10^7</kbd> <kbd>BB(n≥6)=语法错误</kbd> &nbsp;·&nbsp; <kbd>Enter</kbd> 计算
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= 常量与上限 =================
+ * break_infinity.js 用 64 位浮点存 10 为底的指数。
+ * 本项目把"可计算上限"定义为 10^(2^53)，2^53 = 9007199254740992。
+ * 超出 -> TREE(3)；无效运算（负数开方、ln 非正数…）-> 无效输入
+ */
+const MAX_EXP = Math.pow(2, 53);      // 9007199254740992
+const LN_MAX  = Math.LN10 * MAX_EXP;  // ≈ 2.0765e16，Decimal 指数的自然对数上限
+const TREE3   = "TREE(3)";
+
+const exprEl        = document.getElementById("expr");
+const resultEl      = document.getElementById("result");
+const treeInfoEl    = document.getElementById("treeInfo");
+const treeMaxInfoEl = document.getElementById("treeMaxInfo");
+
+/* ---------- 异常类型 ---------- */
+class Overflow extends Error {}   // -> TREE(3)
+class Invalid  extends Error {}   // -> 无效输入
+class SynErr   extends Error {}   // -> 语法错误
+
+/* ---------- Decimal 包装：每次运算都检查指数上限 ---------- */
+function checkDec(d){
+  if (!(d instanceof Decimal)) return d;
+  if (d.isTreeMaxSentinel) return d;            // TREE(3) 截断上限值，豁免上限判定
+  if (!isFinite(d.mantissa) || isNaN(d.mantissa)) throw new Overflow();
+  if (!isFinite(d.exponent)) throw new Overflow();
+  if (d.exponent >= MAX_EXP) throw new Overflow();
+  return d;
+}
+function D(x){
+  if (x instanceof Decimal) return checkDec(x);
+  const d = new Decimal(x);
+  if (!isFinite(d.mantissa) || isNaN(d.mantissa)) throw new Overflow();
+  return checkDec(d);
+}
+
+/* ================= 词法分析 ================= */
+function tokenize(input){
+  const s = input.replace(/\s+/g,"");
+  const tokens = [];
+  let i = 0;
+  const isDigit = c => c>="0"&&c<="9";
+  const isAlpha = c => (c>="a"&&c<="z")||(c>="A"&&c<="Z");
+  while (i < s.length){
+    const c = s[i];
+    // 高德纳箭头 ^^（优先于 ^）
+    if (c==="^" && s[i+1]==="^"){ tokens.push({t:"tet"}); i+=2; continue; }
+    // 连续乘号 / 连续除号（含全角 × ÷）统计
+    if (c==="*" || c==="/" || c==="×" || c==="÷"){
+      let j=i; while (j<s.length && s[j]===c) j++;
+      const run = j-i;
+      if (c==="×"){                     // 全角乘号：×× => b^a；××× 及以上 => 语法错误
+        if (run>=3) throw new SynErr();
+        tokens.push({t:"op", v:"*", run:run});
+        i=j; continue;
+      }
+      if (c==="÷"){                     // 全角除号：÷ 正常；÷÷ 及以上 => 语法错误
+        if (run>=2) throw new SynErr();
+        tokens.push({t:"op", v:"/", run:1});
+        i=j; continue;
+      }
+      if (c==="*" && run>=3) throw new SynErr();   // 半角 *** 及以上 => 语法错误
+      if (c==="/" && run>=2) throw new SynErr();   // 半角 // 及以上 => 语法错误
+      // "**" 视作普通乘法的重复（等价于一次 *），单个正常
+      tokens.push({t:"op", v:c, run:1});
+      i=j; continue;
+    }
+    if (isDigit(c) || c==="."){
+      let j=i+1; while (j<s.length && (isDigit(s[j])||s[j]===".")) j++;
+      if (j<s.length && (s[j]==="e"||s[j]==="E")){
+        let k=j+1;
+        if (k<s.length && (s[k]==="+"||s[k]==="-")) k++;
+        if (k<s.length && isDigit(s[k])){
+          while (k<s.length && isDigit(s[k])) k++;
+          j=k;
+        }
+      }
+      tokens.push({t:"num", v:s.slice(i,j)}); i=j; continue;
+    }
+    if (isAlpha(c)){
+      let j=i+1; while (j<s.length && isAlpha(s[j])) j++;
+      tokens.push({t:"func", v:s.slice(i,j).toLowerCase()}); i=j; continue;
+    }
+    if ("+-^()!".includes(c)){ tokens.push({t:"op", v:c}); i++; continue; }
+    throw new SynErr();
+  }
+  return tokens;
+}
+
+/* ================= 递归下降解析器 =================
+ * 优先级（低->高）：
+ *   加减 < 乘除 < ^^ 高德纳箭头 < ^ 幂(右结合) < 一元负号 < 原子
+ * "××"(run=2) 特例：b^a，即右操作数 ^ 左操作数
+ */
+class Parser {
+  constructor(tokens){ this.toks=tokens; this.pos=0; }
+  peek(){ return this.toks[this.pos]; }
+  next(){ return this.toks[this.pos++]; }
+  eat(t,v){ const tk=this.peek(); if(tk&&tk.t===t&&(v===undefined||tk.v===v)){this.pos++;return tk;} return null; }
+
+  // expr := term { ('+'|'-') term }
+  parseExpr(){
+    let left = this.parseTerm();
+    while (true){
+      const tk=this.peek();
+      if (tk&&tk.t==="op"&&(tk.v==="+"||tk.v==="-")){
+        this.next();
+        const right=this.parseTerm();
+        left = tk.v==="+" ? D(left).plus(right) : D(left).minus(right);
+      } else break;
+    }
+    return left;
+  }
+  // term := tet { ('*'|'/') tet }
+  parseTerm(){
+    let left = this.parseTet();
+    while (true){
+      const tk=this.peek();
+      if (tk&&tk.t==="op"&&(tk.v==="*"||tk.v==="/")){
+        this.next();
+        const right=this.parseTet();
+        if (tk.run===2){            // "××" => b^a  （a××b === b^a）
+          left = D(right).pow(D(left));
+        } else if (tk.v==="*"){
+          left = D(left).times(right);
+        } else {
+          left = D(left).div(right);   // 除零在 patchDiv 里 -> Overflow
+        }
+      } else break;
+    }
+    return left;
+  }
+  // tet := power { '^^' power }  右结合
+  parseTet(){
+    const base = this.parsePower();
+    if (this.peek()&&this.peek().t==="tet"){
+      this.next();
+      const height = this.parseTet();
+      return tetration(base, height);
+    }
+    return base;
+  }
+  // power := unary { '^' unary }  右结合
+  parsePower(){
+    const base = this.parseUnary();
+    if (this.peek()&&this.peek().t==="op"&&this.peek().v==="^"){
+      this.next();
+      const exp = this.parsePower();
+      return D(base).pow(exp);
+    }
+    return base;
+  }
+  parseUnary(){
+    const tk=this.peek();
+    if (tk&&tk.t==="op"&&tk.v==="-"){ this.next(); return D(this.parseUnary()).times(-1); }
+    if (tk&&tk.t==="op"&&tk.v==="+"){ this.next(); return this.parseUnary(); }
+    return this.parsePostfix();
+  }
+  parsePostfix(){
+    let val = this.parsePrimary();
+    while (this.peek()&&this.peek().t==="op"&&this.peek().v==="!"){
+      this.next();
+      val = factorial(val);
+    }
+    return val;
+  }
+  parsePrimary(){
+    const tk=this.peek();
+    if (!tk) throw new SynErr();
+    if (tk.t==="num"){ 
+      this.next(); 
+      const isInt = /^\d+$/.test(tk.v);
+      const val = parseFloat(tk.v);
+      if (!isFinite(val)) throw new Overflow();
+      return isInt ? D(val) : D(val);
+    }
+    if (tk.t==="op"&&tk.v==="("){
+      this.next();
+      const v=this.parseExpr();
+      if (!this.eat("op",")")) throw new SynErr();
+      return v;
+    }
+    if (tk.t==="func"){
+      const name=tk.v; this.next();
+      if (name==="pi") return D(Math.PI);
+      if (name==="e")  return D(Math.E);
+      // TREE(n) / BB(n) 手动输入（无按键）
+      if (name==="tree" || name==="bb"){
+        let arg;
+        if (this.peek()&&this.peek().t==="op"&&this.peek().v==="("){
+          this.next();
+          arg = this.parseExpr();
+          if (!this.eat("op",")")) throw new SynErr();
+        } else if (FN_NOBRACKET.has(name)){
+          arg = this.parsePrimary();
+        } else throw new SynErr();
+        return specialFunc(name, arg);
+      }
+      if (this.peek()&&this.peek().t==="op"&&this.peek().v==="("){
+        this.next();
+        const arg=this.parseExpr();
+        if (!this.eat("op",")")) throw new SynErr();
+        return callFunc(name,arg);
+      }
+      if (FN_NOBRACKET.has(name)){
+        const arg=this.parsePrimary();
+        return callFunc(name,arg);
+      }
+      throw new SynErr();
+    }
+    throw new SynErr();
+  }
+}
+
+/* 安全取 Number */
+function safeNumber(d){
+  const dd = D(d);
+  if (dd.exponent > 15 || !isFinite(dd.mantissa)) throw new Overflow();
+  const n = dd.toNumber();
+  if (!isFinite(n)) throw new Overflow();
+  return n;
+}
+function trig(fn, x){ return D(fn(safeNumber(x))); }
+
+const FN_NOBRACKET = new Set(["ln","log","sqrt","exp","sin","cos","tan","abs","pow10","selfpow","factorial","tree","bb"]);
+
+/* ================= 普通函数 ================= */
+function callFunc(name, arg){
+  const x = D(arg);
+  switch(name){
+    case "ln":     return x.ln();          // x<=0 -> Invalid（在 patch 里）
+    case "log":    return x.log10();       // x<=0 -> Invalid
+    case "sqrt":   if (x.lt(0)) throw new Invalid(); return x.sqrt();
+    case "exp":    return D(Math.E).pow(x);
+    case "pow10":  return D(10).pow(x);
+    case "sin":    return trig(Math.sin, x);
+    case "cos":    return trig(Math.cos, x);
+    case "tan":    return trig(Math.tan, x);
+    case "abs":    return x.abs();
+    case "selfpow":return selfPower(x);
+    case "factorial":return factorial(x);
+    default: throw new SynErr();
+  }
+}
+function selfPower(x){ const d=D(x); return d.pow(d); }
+
+function factorial(x){
+  const n = safeNumber(x);
+  if (n<0 || !isFinite(n) || Math.floor(n)!==n) throw new Invalid();
+  if (n > 170){
+    let r = D(1);
+    for (let k=2;k<=n;k++){ r = r.times(k); checkDec(r); }
+    return r;
+  }
+  let r=1; for(let k=2;k<=n;k++) r*=k;
+  return D(r);
+}
+
+/* ================= TREE(n) / BB(n) 手动输入 =================
+ * TREE(1)=1, TREE(2)=3
+ * TREE(3) 直接输入 -> 截断为 break_infinity 上限 10^(2^53)（并提示真值远大于此）
+ * TREE(n>=4) -> 语法错误
+ * BB(0..5) 忙碌海狸；BB(5)≈47176870 步（约 4700 万，非 4098）
+ * BB(n>=6) -> 语法错误
+ */
+const BB_VALUES = [1, 1, 4, 6, 13, 47176870]; // BB(0..5)，BB(5)=47,176,870 ≈ 4700万步
+let typedTree3 = false;   // 本次求值中是否直接输入了 TREE(3)
+
+function specialFunc(name, arg){
+  const n = safeNumber(arg);
+  if (!isFinite(n) || Math.floor(n)!==n || n<0) throw new Invalid();
+  if (name==="tree"){
+    if (n===1) return D(1);
+    if (n===2) return D(3);
+    if (n===3){
+      typedTree3 = true;                        // 直接输入 TREE(3)
+      // 直接构造 1×10^(2^53) —— 正是 break_infinity.js 可表示的天花板
+      const r = Decimal.fromMantissaExponent(1, MAX_EXP);
+      r.isTreeMaxSentinel = true;               // 豁免 checkDec 的上限判定
+      return r;
+    }
+    throw new SynErr();                         // n>=4 -> 语法错误
+  }
+  if (name==="bb"){
+    if (n<=5) return D(BB_VALUES[n]);
+    throw new SynErr();                         // n>=6 -> 语法错误
+  }
+  throw new SynErr();
+}
+
+/* ================= 高德纳箭头 tetration =================
+ * a^^b = a^(a^(...^a)) 共 b 个 a，右结合
+ * 硬约束：a=2 时 b<=5；a=3 时 b<=4；b=3 时 a<=13；其余 b>5 直接溢出
+ */
+function tetration(a, b){
+  const base = safeNumber(a);
+  const h    = safeNumber(b);
+  if (!isFinite(base) || !isFinite(h) || h<0 || Math.floor(h)!==h)
+    throw new Invalid();
+  if (base===2 && h>5) throw new Overflow();
+  if (base===3 && h>4) throw new Overflow();
+  if (h===3 && Math.abs(base)>13) throw new Overflow();
+  if (h>5) throw new Overflow();
+  if (h===0) return D(1);
+  let r = D(base);
+  for (let k=1;k<h;k++){ r = D(base).pow(r); checkDec(r); }
+  return r;
+}
+
+/* ================= Decimal 原型补丁 ================= */
+(function patch(){
+  const origPow = Decimal.prototype.pow;
+  Decimal.prototype.pow = function(other){
+    const r = origPow.call(this, other);
+    if (typeof r === "number"){
+      if (!isFinite(r)) throw new Overflow();
+      return checkDec(new Decimal(r));
+    }
+    return checkDec(r);
+  };
+  const origDiv = Decimal.prototype.div;
+  Decimal.prototype.div = function(other){
+    const o = (other instanceof Decimal) ? other : new Decimal(other);
+    const oIsZero = (typeof o.isZero==="function") ? o.isZero() : o.eq(0);
+    if (oIsZero) throw new Overflow();       // 任意数 ÷ 0 -> TREE(3)
+    return origDiv.call(this, other);
+  };
+  const origLn = Decimal.prototype.ln;
+  Decimal.prototype.ln = function(){
+    if (this.lte(0)) throw new Invalid();    // ln(非正数) -> 无效输入
+    const r = origLn.call(this);
+    if (typeof r === "number"){
+      if (!isFinite(r)) throw new Overflow();
+      return checkDec(new Decimal(r));
+    }
+    return checkDec(r);
+  };
+  const origLog = Decimal.prototype.log10;
+  Decimal.prototype.log10 = function(){
+    if (this.lte(0)) throw new Invalid();    // log(非正数) -> 无效输入
+    const r = origLog.call(this);
+    if (typeof r === "number"){
+      if (!isFinite(r)) throw new Overflow();
+      return checkDec(new Decimal(r));
+    }
+    return checkDec(r);
+  };
+})();
+
+/* ================= 结果格式化 ================= */
+function formatDecimal(d){
+  if (d instanceof Decimal){
+    if (!isFinite(d.exponent) || !isFinite(d.mantissa)) throw new Overflow();
+    if (d.exponent >= MAX_EXP) throw new Overflow();
+  }
+  const str = d.toString();
+  if (str === "Infinity" || str === "NaN") throw new Overflow();
+  return str;
+}
+
+/* ================= 计算主流程 ================= */
+function evaluate(input){
+  typedTree3 = false;
+  if (input.trim()==="") return {type:"zero"};
+  const tokens = tokenize(input);
+  if (tokens.length===0) return {type:"zero"};
+  const parser = new Parser(tokens);
+  const result = parser.parseExpr();
+  if (parser.pos < parser.toks.length) throw new SynErr();
+  checkDec(result);
+  return {type:"dec", value:result};
+}
+
+function compute(input){
+  try {
+    const r = evaluate(input);
+    if (r.type==="zero") return {kind:"normal", text:"0"};
+    const d = r.value;
+    // 直接输入 TREE(3)（未参与其他运算）-> 显示 break_infinity 上限 10^(2^53) + 提示
+    if (typedTree3 && d instanceof Decimal && d.isTreeMaxSentinel){
+      return {kind:"treeMax", text:"1e9,007,199,254,740,992"};
+    }
+    if (d instanceof Decimal && !isFinite(d.mantissa)) return {kind:"tree"};
+    return {kind:"normal", text:formatDecimal(d)};
+  } catch(e){
+    if (e instanceof Overflow) return {kind:"tree"};
+    if (e instanceof Invalid)  return {kind:"invalid"};
+    if (e instanceof SynErr)   return {kind:"syntax"};
+    return {kind:"invalid"};   // 其余数值异常一律走"无效输入"
+  }
+}
+
+/* ================= 显示层 ================= */
+function hideAllInfo(){
+  treeInfoEl.classList.remove("show");
+  treeMaxInfoEl.classList.remove("show");
+}
+function render(res){
+  if (res.kind==="tree"){
+    resultEl.textContent = TREE3;
+    resultEl.className = "result tree";
+    treeInfoEl.classList.add("show");
+    treeMaxInfoEl.classList.remove("show");
+  } else if (res.kind==="treeMax"){
+    resultEl.textContent = res.text;
+    resultEl.className = "result treemax";
+    treeMaxInfoEl.classList.add("show");
+    treeInfoEl.classList.remove("show");
+  } else if (res.kind==="invalid"){
+    resultEl.textContent = "无效输入";
+    resultEl.className = "result invalid";
+    hideAllInfo();
+  } else if (res.kind==="syntax"){
+    resultEl.textContent = "语法错误";
+    resultEl.className = "result err";
+    hideAllInfo();
+  } else {
+    resultEl.textContent = res.text;
+    resultEl.className = "result";
+    hideAllInfo();
+  }
+}
+
+function showResult(){ render(compute(exprEl.value)); }
+
+/* 实时预览（输入途中：溢出/无效/语法只做轻量提示，不弹气泡） */
+let previewTimer=null;
+function livePreview(){
+  clearTimeout(previewTimer);
+  previewTimer=setTimeout(()=>{
+    if (exprEl.value.trim()===""){ render({kind:"normal",text:"0"}); return; }
+    const r = compute(exprEl.value);
+    if (r.kind==="tree"){
+      // 输入途中亦直接显示 TREE(3)（省略号已废弃）
+      resultEl.textContent = TREE3;
+      resultEl.className = "result tree";
+      treeInfoEl.classList.add("show");
+      treeMaxInfoEl.classList.remove("show");
+    } else if (r.kind==="treeMax"){
+      resultEl.textContent = r.text;
+      resultEl.className = "result treemax";
+      treeMaxInfoEl.classList.add("show");
+      treeInfoEl.classList.remove("show");
+    } else if (r.kind==="invalid"){
+      resultEl.textContent = "无效输入";
+      resultEl.className = "result invalid";
+      hideAllInfo();
+    } else if (r.kind==="syntax"){
+      resultEl.textContent = "语法错误";
+      resultEl.className = "result err";
+      hideAllInfo();
+    } else {
+      render(r);
+    }
+  },120);
+}
+
+/* ================= 按键 / 输入交互 ================= */
+document.querySelectorAll("button[data-ins]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    const ins = btn.getAttribute("data-ins");
+    if (ins==="backspace"){ backspace(); return; }
+    if (ins==="pi"){ insertText("pi"); return; }
+    insertText(ins);
+  });
+});
+
+function insertText(t){
+  const el=exprEl;
+  const start=el.selectionStart, end=el.selectionEnd;
+  const val=el.value;
+  const autoParen = /^(ln|log|sqrt|exp|sin|cos|tan|abs|pow10|selfpow|factorial)\($/.test(t);
+  if (autoParen){
+    el.value = val.slice(0,start)+t+")"+val.slice(end);
+    const pos=start+t.length;
+    el.setSelectionRange(pos,pos);
+  } else {
+    el.value = val.slice(0,start)+t+val.slice(end);
+    const pos=start+t.length;
+    el.setSelectionRange(pos,pos);
+  }
+  el.focus();
+  livePreview();
+}
+function backspace(){
+  const el=exprEl;
+  const start=el.selectionStart, end=el.selectionEnd;
+  const val=el.value;
+  if (start===end && start>0){
+    el.value=val.slice(0,start-1)+val.slice(end);
+    el.setSelectionRange(start-1,start-1);
+  } else if (start!==end){
+    el.value=val.slice(0,start)+val.slice(end);
+    el.setSelectionRange(start,start);
+  }
+  el.focus();
+  livePreview();
+}
+
+document.getElementById("clearBtn").addEventListener("click",()=>{
+  exprEl.value=""; render({kind:"normal",text:"0"}); exprEl.focus();
+});
+document.getElementById("equalBtn").addEventListener("click",showResult);
+
+exprEl.addEventListener("input",livePreview);
+exprEl.addEventListener("keydown",e=>{
+  if (e.key==="Enter"){ e.preventDefault(); showResult(); }
+});
+
+render({kind:"normal",text:"0"});
+exprEl.focus();
+</script>
+</body>
+</html>
